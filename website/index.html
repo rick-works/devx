@@ -5044,12 +5044,6 @@
           <a href="#d-ops-batch">批量命令与快捷命令</a>
         </div>
         <div class="group">
-          <div class="gt">接口测试与常用工具</div>
-          <a href="#d-api">接口测试</a>
-          <a href="#d-tools">常用工具（47 个）</a>
-          <a href="#d-notes">笔记工作区</a>
-        </div>
-        <div class="group">
           <div class="gt">数据库工作区</div>
           <a href="#d-sources">支持的数据源</a>
           <a href="#d-editor">SQL 编辑器</a>
@@ -5075,6 +5069,12 @@
           <a href="#d-security">安全护栏</a>
           <a href="#d-audit">执行审计</a>
           <a href="#d-drivers">驱动管理</a>
+        </div>
+        <div class="group">
+          <div class="gt">接口测试与常用工具</div>
+          <a href="#d-api">接口测试</a>
+          <a href="#d-tools">常用工具（47 个）</a>
+          <a href="#d-notes">笔记工作区</a>
         </div>
         <div class="group">
           <div class="gt">AI 能力</div>
@@ -5305,38 +5305,6 @@ SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
           <li><b>批量执行</b>：服务器工作区底部工具栏可选择多台已打开主机，批量执行快捷命令，输出按主机汇总展示</li>
           <li><b>快捷命令库</b>：内置常用运维命令，支持收藏与自定义管理，历史命令可回看复用</li>
           <li><b>同步输入</b>：终端页签支持把输入广播到已选中的多台主机终端（可在工具栏切换）</li>
-        </ul>
-
-        <h2 id="d-api">接口测试</h2>
-        <figure class="doc-shot"><a href="images/shot-api-dark.png" target="_blank" rel="noopener"><img src="images/shot-api-dark.png" alt="接口测试：请求、断言与 JSON 响应" loading="lazy" decoding="async"></a><figcaption>接口测试：Params / Headers / Body / 断言 / 提取与响应一览</figcaption></figure>
-        <ul>
-          <li><b>后端代理发送</b>：请求由 DevX 后端发出，不受浏览器 CORS 限制；展示状态码、耗时、响应头、响应体（JSON 自动格式化）与大小</li>
-          <li><b>请求构造</b>：GET / POST / PUT / DELETE / PATCH / HEAD / OPTIONS；Params、Headers、JSON / XML / Raw / 表单 / 表单文件、Bearer / Basic / API Key 认证；支持 <code>{{baseUrl}}</code> 环境变量与动态变量</li>
-          <li><b>集合、环境与历史</b>：请求按集合树组织，支持环境变量切换、历史记录回看与重发；集合与环境保存在本地库</li>
-          <li><b>断言与变量提取</b>：对状态码、耗时、JSONPath、响应头、响应体做断言并标出通过 / 失败；用 JSONPath / 响应头 / 状态码提取变量写入环境，供后续请求引用</li>
-          <li><b>导入与批量</b>：粘贴 cURL 一键转成请求；支持批量运行集合并查看各请求结果</li>
-          <li><b>压测</b>：配置并发数与持续时长 / 总请求数，实时统计 QPS、成功数、P50 / P95 / P99 耗时与错误分布</li>
-          <li><b>抓包代理</b>：一键启动本地 HTTP / HTTPS 代理（端口可设，默认 8899），安装 CA 证书后即可解密 HTTPS；抓到的请求可回放为接口请求、导出 HAR</li>
-        </ul>
-
-        <h2 id="d-tools">常用工具（47 个）</h2>
-        <figure class="doc-shot"><a href="images/shot-tools-dark.png" target="_blank" rel="noopener"><img src="images/shot-tools-dark.png" alt="常用工具：JSON 格式化、校验与压缩" loading="lazy" decoding="async"></a><figcaption>常用工具：47 个工具按类分组，搜索即用</figcaption></figure>
-        <p>47 个开发日常会用到的工具，全部在本地计算，不联网、不上传任何文本：</p>
-        <ul>
-          <li><b>JSON 工具 · 11 个</b>：JSON 格式化 / 校验、转义与去转义、键排序、合并、JSON ↔ YAML / XML / CSV / URL 参数、转 JSON Schema、转实体类。</li>
-          <li><b>编码 / 加密 · 11 个</b>：JWT 解析 / 生成、Base64 / Base32 / Base58、URL 编解码、Unicode 中文互转、Escape、HTML 实体、摩斯电码、哈希计算、AES 加解密、随机生成。</li>
-          <li><b>格式化 / 文本 · 11 个</b>：SQL / XML / CSS / HTML 格式化与压缩、Cookie 解析、HTTP Header 解析、URL 参数解析、文本统计、文本对比、行处理、变量命名转换。</li>
-          <li><b>转换工具 · 7 个</b>：时间戳转换、进制转换、十六进制 / 文本互转、大小写转换、颜色转换、字节单位换算、px / rem / em 换算。</li>
-          <li><b>网络 / 开发 · 7 个</b>：URL 解析、正则表达式测试、Cron 表达式、IPv4 子网计算、二维码生成 / 解析、常用 User-Agent、HTTP 状态码查询。</li>
-        </ul>
-
-        <h2 id="d-notes">笔记工作区</h2>
-        <figure class="doc-shot"><a href="images/shot-notes-dark.png" target="_blank" rel="noopener"><img src="images/shot-notes-dark.png" alt="笔记工作区：笔记本、标签、笔记列表与 Markdown 预览" loading="lazy" decoding="async"></a><figcaption>笔记工作区：笔记本 / 标签 / 收藏 / 回收站，Markdown 编辑、分栏与预览</figcaption></figure>
-        <ul>
-          <li><b>组织方式</b>：笔记本、标签、收藏、置顶、回收站；左侧按全部 / 收藏 / 回收站 / 笔记本 / 标签筛选与排序，顶部支持标题 + 正文 + 标签全文搜索。</li>
-          <li><b>Markdown 编辑</b>：编辑 / 分栏 / 预览三种模式，工具栏支持标题、加粗、斜体、删除线、行内代码、引用、列表、任务清单、表格、分割线、链接与图片插入。</li>
-          <li><b>导入导出</b>：导出 Markdown / HTML / 纯文本与整库 JSON 备份，导入 Markdown 或恢复 JSON 备份。</li>
-          <li><b>本地持久化</b>：笔记正文落本地库（<code>notes.state</code>），图片落在数据目录 <code>notes-assets/</code>；换端口或换机器都还在，停止输入后自动保存。</li>
         </ul>
 
         <h2 id="d-sources">支持的数据源</h2>
@@ -5592,6 +5560,38 @@ WHERE dt = :dt AND org = :org;</code></pre>
           <li><b>进度可见</b>：下载中在连接弹窗底部与设置页显示文件名、第几个、已下载多少，长驱动不会「卡住没反应」</li>
           <li><b>可替换可修复</b>：设置里能重新下载 / 修复某个驱动；内网可把镜像换成私有仓库，或直接把 jar 放进数据目录的 <code>drivers/</code></li>
           <li><b>驱动跑在独立 Java 宿主</b>：JDBC 驱动由单独的 Java 进程加载，驱动崩溃不会带倒客户端；宿主需要 Java 17+，启动脚本会自动探测并固定（也可用 <code>DEVX_JAVA</code> 指定）</li>
+        </ul>
+
+        <h2 id="d-api">接口测试</h2>
+        <figure class="doc-shot"><a href="images/shot-api-dark.png" target="_blank" rel="noopener"><img src="images/shot-api-dark.png" alt="接口测试：请求、断言与 JSON 响应" loading="lazy" decoding="async"></a><figcaption>接口测试：Params / Headers / Body / 断言 / 提取与响应一览</figcaption></figure>
+        <ul>
+          <li><b>后端代理发送</b>：请求由 DevX 后端发出，不受浏览器 CORS 限制；展示状态码、耗时、响应头、响应体（JSON 自动格式化）与大小</li>
+          <li><b>请求构造</b>：GET / POST / PUT / DELETE / PATCH / HEAD / OPTIONS；Params、Headers、JSON / XML / Raw / 表单 / 表单文件、Bearer / Basic / API Key 认证；支持 <code>{{baseUrl}}</code> 环境变量与动态变量</li>
+          <li><b>集合、环境与历史</b>：请求按集合树组织，支持环境变量切换、历史记录回看与重发；集合与环境保存在本地库</li>
+          <li><b>断言与变量提取</b>：对状态码、耗时、JSONPath、响应头、响应体做断言并标出通过 / 失败；用 JSONPath / 响应头 / 状态码提取变量写入环境，供后续请求引用</li>
+          <li><b>导入与批量</b>：粘贴 cURL 一键转成请求；支持批量运行集合并查看各请求结果</li>
+          <li><b>压测</b>：配置并发数与持续时长 / 总请求数，实时统计 QPS、成功数、P50 / P95 / P99 耗时与错误分布</li>
+          <li><b>抓包代理</b>：一键启动本地 HTTP / HTTPS 代理（端口可设，默认 8899），安装 CA 证书后即可解密 HTTPS；抓到的请求可回放为接口请求、导出 HAR</li>
+        </ul>
+
+        <h2 id="d-tools">常用工具（47 个）</h2>
+        <figure class="doc-shot"><a href="images/shot-tools-dark.png" target="_blank" rel="noopener"><img src="images/shot-tools-dark.png" alt="常用工具：JSON 格式化、校验与压缩" loading="lazy" decoding="async"></a><figcaption>常用工具：47 个工具按类分组，搜索即用</figcaption></figure>
+        <p>47 个开发日常会用到的工具，全部在本地计算，不联网、不上传任何文本：</p>
+        <ul>
+          <li><b>JSON 工具 · 11 个</b>：JSON 格式化 / 校验、转义与去转义、键排序、合并、JSON ↔ YAML / XML / CSV / URL 参数、转 JSON Schema、转实体类。</li>
+          <li><b>编码 / 加密 · 11 个</b>：JWT 解析 / 生成、Base64 / Base32 / Base58、URL 编解码、Unicode 中文互转、Escape、HTML 实体、摩斯电码、哈希计算、AES 加解密、随机生成。</li>
+          <li><b>格式化 / 文本 · 11 个</b>：SQL / XML / CSS / HTML 格式化与压缩、Cookie 解析、HTTP Header 解析、URL 参数解析、文本统计、文本对比、行处理、变量命名转换。</li>
+          <li><b>转换工具 · 7 个</b>：时间戳转换、进制转换、十六进制 / 文本互转、大小写转换、颜色转换、字节单位换算、px / rem / em 换算。</li>
+          <li><b>网络 / 开发 · 7 个</b>：URL 解析、正则表达式测试、Cron 表达式、IPv4 子网计算、二维码生成 / 解析、常用 User-Agent、HTTP 状态码查询。</li>
+        </ul>
+
+        <h2 id="d-notes">笔记工作区</h2>
+        <figure class="doc-shot"><a href="images/shot-notes-dark.png" target="_blank" rel="noopener"><img src="images/shot-notes-dark.png" alt="笔记工作区：笔记本、标签、笔记列表与 Markdown 预览" loading="lazy" decoding="async"></a><figcaption>笔记工作区：笔记本 / 标签 / 收藏 / 回收站，Markdown 编辑、分栏与预览</figcaption></figure>
+        <ul>
+          <li><b>组织方式</b>：笔记本、标签、收藏、置顶、回收站；左侧按全部 / 收藏 / 回收站 / 笔记本 / 标签筛选与排序，顶部支持标题 + 正文 + 标签全文搜索。</li>
+          <li><b>Markdown 编辑</b>：编辑 / 分栏 / 预览三种模式，工具栏支持标题、加粗、斜体、删除线、行内代码、引用、列表、任务清单、表格、分割线、链接与图片插入。</li>
+          <li><b>导入导出</b>：导出 Markdown / HTML / 纯文本与整库 JSON 备份，导入 Markdown 或恢复 JSON 备份。</li>
+          <li><b>本地持久化</b>：笔记正文落本地库（<code>notes.state</code>），图片落在数据目录 <code>notes-assets/</code>；换端口或换机器都还在，停止输入后自动保存。</li>
         </ul>
 
         <h2 id="d-ai">AI 助手</h2>
