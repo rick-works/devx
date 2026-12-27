@@ -1064,6 +1064,7 @@ import { opsTerminalPrefs, opsTerminalTheme, opsTerminalFontStack } from '../../
 import { isRdpHost } from '../../utils/opsToolbar'
 import { RDP_EXPERIENCES, defaultRdpOptions } from '../../utils/rdpOptions'
 import { rdpConnMode, rememberRdpConn, rememberWebRdp, forgetRdpConn } from '../../utils/rdpConnState'
+import { pickSaveTarget, saveToTarget } from '../../utils/useExportTask'
 import { errMsg } from '../../utils/errMsg'
 import {
   getOpsOverview, getOpsTrend, listOpsRuns, deleteOpsRun, clearOpsRuns, execOpsHost, completeOpsHost,
@@ -2280,6 +2281,21 @@ const downloadEntry = async (f) => {
   if (fileBusy.value) return
   const hostId = props.host?.id
   if (!hostId) return
+  const saveTitle = t('plat.ops.files.saveDialogTitle')
+  // 必须在用户点击的手势内先选保存位置：桌面壳走系统另存为，Chromium 走 File System Access；
+  // 直接 <a download> 只会静默落到下载目录（用户反馈「没让我选目录」）
+  let target = null
+  try {
+    target = await pickSaveTarget(f.name, undefined, saveTitle)
+  } catch (e) {
+    ElMessage.error(errMsg(e))
+    return
+  }
+  if (target && target.canceled) return
+  if (target && target.failed) {
+    ElMessage.error(t('plat.ops.files.saveDialogFailed'))
+    return
+  }
   const tr = addTransfer({ kind: 'download', name: f.name, path: f.path })
   fileBusy.value = 'download:' + f.path
   try {
@@ -2287,17 +2303,15 @@ const downloadEntry = async (f) => {
       totalSize: f.size,
       onProgress: (pct) => setTransferPercent(tr.id, pct)
     })
+    const blob = res.data instanceof Blob ? res.data : new Blob([res.data])
+    const saved = await saveToTarget(blob, f.name, undefined, target, saveTitle)
+    if (!saved || !saved.ok) {
+      updateTransfer(tr.id, { status: 'error', error: saved?.error ? errMsg(saved.error) : '' })
+      scheduleTransferDismiss(tr.id, 6000)
+      return
+    }
     updateTransfer(tr.id, { percent: 100, status: 'done' })
     scheduleTransferDismiss(tr.id)
-    const blob = res.data instanceof Blob ? res.data : new Blob([res.data])
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   } catch (e) {
     const msg = errMsg(e)
     updateTransfer(tr.id, { status: 'error', error: msg })

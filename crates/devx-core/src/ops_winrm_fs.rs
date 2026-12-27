@@ -340,6 +340,40 @@ pub fn read_file(host: &OpsHostSecret, path: &str) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// 上传前预检：目录存在、目标不是目录、有写入权限（只读光驱 / 只读文件 / 无权限在这里
+/// 就明确报错，而不是等后面的数据流写到一半被远程脚本提前退出）。
+const WRITE_PREFLIGHT_SCRIPT: &str = r#"
+$ErrorActionPreference='Stop'
+function __e($m){ Write-Output ('@@DEVX_ERR@@'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($m))); exit 2 }
+try {
+  $p=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__PATH_B64__'))
+  if($p -match '^[A-Za-z]:$'){ $p=$p+'\' }
+  if($p -notmatch '^[A-Za-z]:\\' -and -not $p.StartsWith('\\')){ $p=Join-Path $env:USERPROFILE $p }
+  $p=[IO.Path]::GetFullPath($p)
+  if(Test-Path -LiteralPath $p){
+    $fi=Get-Item -LiteralPath $p -Force
+    if($fi.PSIsContainer){ __e '目标路径是目录，不能写入文件' }
+    try {
+      $fs=[IO.File]::Open($p,[IO.FileMode]::Open,[IO.FileAccess]::Write,[IO.FileShare]::ReadWrite)
+      $fs.Close()
+    } catch { __e ('无法写入目标文件（目标为只读或没有写入权限）：'+$p) }
+  } else {
+    $dir=[IO.Path]::GetDirectoryName($p)
+    if($dir -and -not (Test-Path -LiteralPath $dir -PathType Container)){ __e ('目标目录不存在：'+$dir) }
+    $probe=Join-Path $dir ('.devx_write_probe_'+[guid]::NewGuid().ToString('N'))
+    try {
+      $fs=[IO.File]::Open($probe,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+      $fs.Close()
+      Remove-Item -LiteralPath $probe -Force -ErrorAction Stop
+    } catch {
+      try { if(Test-Path -LiteralPath $probe){ Remove-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue } } catch {}
+      __e ('无法在目标目录写入文件（目标为只读介质或没有写入权限）：'+$dir)
+    }
+  }
+  Write-Output '@@DEVX_OK@@'
+} catch { __e $_.Exception.Message }
+"#;
+
 const WRITE_SCRIPT: &str = r#"
 $ErrorActionPreference='Stop'
 function __e($m){ Write-Output ('@@DEVX_ERR@@'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($m))); exit 2 }
@@ -400,6 +434,11 @@ pub fn write_file(host: &OpsHostSecret, path: &str, data: &[u8]) -> Result<OpsFi
             ),
         ));
     }
+    // 先预检目标（目录存在、不是目录、可写），避免只读介质 / 无权限时先传完数据再报一句
+    // 被 WinRM 协议错误盖住的失败
+    let preflight = WRITE_PREFLIGHT_SCRIPT.replace("__PATH_B64__", &path_b64(&script_path(&target)));
+    run_fs_script(host, &preflight, 20_000)?;
+
     let mut payload = String::with_capacity(data.len() / 3 * 4 + 256);
     payload.push_str(&path_b64(&script_path(&target)));
     payload.push('\n');
@@ -411,9 +450,14 @@ pub fn write_file(host: &OpsHostSecret, path: &str, data: &[u8]) -> Result<OpsFi
     let out = crate::ops_winrm::exec_command_with_stdin(host, &cmd, &payload, 300_000, 64 * 1024)?;
     check_marker_error(&out.stdout)?;
     if out.exit_code != 0 {
+        let detail = if !out.stdout.trim().is_empty() {
+            out.stdout.trim()
+        } else {
+            out.stderr.trim()
+        };
         return Err(remote_err(
             format!("写入远程文件失败（退出码 {}）", out.exit_code),
-            out.stdout.trim(),
+            detail,
         ));
     }
     let Some(raw) = marker_payload(&out.stdout, OK_MARK) else {

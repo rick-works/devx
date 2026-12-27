@@ -5955,6 +5955,8 @@ export default {
   'plat.ops.files.saved': '文件已保存',
   'plat.ops.files.saving': '保存中…',
   'plat.ops.files.editorTitle': '编辑远程文件',
+  'plat.ops.files.saveDialogTitle': '保存远程文件',
+  'plat.ops.files.saveDialogFailed': '无法打开保存对话框，文件未下载',
   'plat.ops.processes.hint': '按 CPU 或内存占用排序的主机进程；结束进程会直接作用于主机并记入操作审计。',
   'plat.ops.processes.sortCpu': 'CPU',
   'plat.ops.processes.sortMem': '内存',

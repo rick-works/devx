@@ -937,30 +937,60 @@ impl WinRmClient {
         let command_id = self.start_command(shell_id, command, deadline)?;
 
         // 2.5) 经 stdin 发送脚本（分块）并关闭 stdin，让远端 PowerShell 读到 EOF 后执行
-        self.send_stdin_data(shell_id, &command_id, stdin_payload, true, deadline)?;
+        //
+        // 远端脚本可能在读完 stdin 之前就退出（路径校验失败、拒绝访问等），此时后续 Send 会
+        // 收到 HTTP 500「The pipe has been ended」。直接返回会把脚本自己写的错误标记整个吞掉；
+        // 所以这里记下发送错误，给一个很短的窗口把已产生的输出 / 结束状态读回来，让调用方
+        // 照常解析 @@DEVX_ERR@@ 之类的业务错误。
+        let stdin_error = self
+            .send_stdin_data(shell_id, &command_id, stdin_payload, true, deadline)
+            .err();
+        let recv_deadline = if stdin_error.is_some() {
+            (Instant::now() + Duration::from_secs(4)).min(deadline)
+        } else {
+            deadline
+        };
 
         // 3) 循环接收输出
         let mut stdout: Vec<u8> = Vec::new();
         let mut stderr: Vec<u8> = Vec::new();
         let mut truncated = false;
-        let exit_code: i32 = loop {
-            if Instant::now() >= deadline {
+        let mut done_code: Option<i32> = None;
+        loop {
+            if Instant::now() >= recv_deadline {
+                if stdin_error.is_some() {
+                    break;
+                }
                 let _ = self.signal_terminate(shell_id, &command_id, Instant::now() + Duration::from_secs(2));
                 return Err(WinRmError::Timeout);
             }
-            let pkt = match self.receive_once(shell_id, &command_id, deadline) {
+            let pkt = match self.receive_once(shell_id, &command_id, recv_deadline) {
                 Ok(p) => p,
                 Err(WinRmError::Io(msg)) if is_timeout_text(&msg) => {
+                    if stdin_error.is_some() {
+                        break;
+                    }
                     // 本地读超时说明连接上的响应已失步，按命令超时收尾
                     let _ = self.signal_terminate(shell_id, &command_id, Instant::now() + Duration::from_secs(2));
                     return Err(WinRmError::Timeout);
                 }
-                Err(e) => return Err(e),
+                Err(e) => {
+                    if stdin_error.is_some() {
+                        break;
+                    }
+                    return Err(e);
+                }
             };
             if pkt.timeout_fault {
+                if stdin_error.is_some() {
+                    break;
+                }
                 continue;
             }
             if let Some(reason) = pkt.fault {
+                if stdin_error.is_some() {
+                    break;
+                }
                 return Err(WinRmError::Proto(format!("接收 WinRM 输出失败：{reason}")));
             }
             for (name, bytes) in &pkt.streams {
@@ -982,12 +1012,26 @@ impl WinRmClient {
                 }
             }
             if let Some(code) = pkt.done {
-                break code;
+                done_code = Some(code);
+                break;
             }
             // 若没有 CommandState 且没有流数据，短暂等待避免空转
             if pkt.streams.is_empty() {
                 std::thread::sleep(Duration::from_millis(50));
             }
+        }
+
+        let exit_code = match (done_code, stdin_error) {
+            (Some(code), _) => code,
+            (None, Some(err)) => {
+                // 没拿到结束状态：只要读到了输出（错误标记通常已进 stdout）仍交给调用方解析；
+                // 什么都没读到才抛出最初的发送错误。
+                if stdout.is_empty() && stderr.is_empty() {
+                    return Err(err);
+                }
+                -1
+            }
+            (None, None) => -1,
         };
 
         let mut out = String::from_utf8_lossy(&stdout).to_string();

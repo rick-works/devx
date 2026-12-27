@@ -5915,6 +5915,8 @@ export default {
   'plat.ops.files.saved': 'File saved',
   'plat.ops.files.saving': 'Saving…',
   'plat.ops.files.editorTitle': 'Edit remote file',
+  'plat.ops.files.saveDialogTitle': 'Save remote file',
+  'plat.ops.files.saveDialogFailed': 'Unable to open the save dialog; the file was not downloaded',
   'plat.ops.processes.hint': 'Host processes sorted by CPU or memory usage; terminating a process acts directly on the host and is recorded in the audit log.',
   'plat.ops.processes.sortCpu': 'CPU',
   'plat.ops.processes.sortMem': 'Memory',
