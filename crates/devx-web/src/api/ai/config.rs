@@ -67,10 +67,33 @@ pub struct ModelEntry {
     /// 遇到 400 会自动去掉重试（见 post_chat），这里配 0 可以一劳永逸。
     #[serde(default = "default_temperature")]
     pub temperature: f64,
+    /// 推理强度：auto / low / medium / high（auto = 不发送该参数）
+    #[serde(default = "default_reasoning_effort")]
+    pub reasoning_effort: String,
+    /// 该模型的上下文大小（KB，0 = 使用默认窗口 / 按模型自动识别）
+    #[serde(default)]
+    pub context_size_kb: u64,
 }
 
 fn default_temperature() -> f64 {
     0.2
+}
+
+fn default_reasoning_effort() -> String {
+    "auto".to_string()
+}
+
+/// 推理强度只保留后端认识的几档，其他值归到 auto。
+fn normalize_reasoning_effort(raw: &str) -> String {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "low" => "low",
+        "medium" => "medium",
+        "high" => "high",
+        // 兼容「最大」档：上游只认 low / medium / high，发给模型时按 high 处理
+        "max" | "xhigh" => "high",
+        _ => "auto",
+    }
+    .to_string()
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -134,6 +157,8 @@ pub fn from_row(row: devx_core::AiSettingsRow) -> AiSettings {
                 max_tokens: model.max_tokens,
                 embedding: model.embedding,
                 temperature: model.temperature,
+                reasoning_effort: normalize_reasoning_effort(&model.reasoning_effort),
+                context_size_kb: model.context_size_kb,
             })
             .collect(),
     }
@@ -158,6 +183,8 @@ pub fn to_row(settings: &AiSettings) -> devx_core::AiSettingsRow {
                 max_tokens: model.max_tokens,
                 embedding: model.embedding,
                 temperature: model.temperature,
+                reasoning_effort: model.reasoning_effort.clone(),
+                context_size_kb: model.context_size_kb,
             })
             .collect(),
     }
@@ -205,6 +232,8 @@ pub fn view() -> Value {
                 } else {
                     default_temperature()
                 },
+                "reasoningEffort": model.reasoning_effort,
+                "contextSizeKb": model.context_size_kb,
             })
         })
         .collect();
@@ -215,6 +244,7 @@ pub fn view() -> Value {
         "privacyMode": if settings.privacy_mode.is_empty() { default_privacy() } else { settings.privacy_mode },
         "auditEnabled": settings.audit_enabled,
         "contextWindow": settings.context_window,
+        "contextWindowKb": settings.context_window / super::budget::TOKENS_PER_KB as u64,
         "configured": configured,
         "path": config_path().display().to_string(),
     })
@@ -232,7 +262,10 @@ pub fn apply(body: &Value) -> XResult<Value> {
     if let Some(audit) = body.get("auditEnabled").and_then(Value::as_bool) {
         settings.audit_enabled = audit;
     }
-    if let Some(window) = body.get("contextWindow").and_then(Value::as_u64) {
+    // 上下文大小统一以 KB 设置（1 KB = 1000 tokens）；旧字段 contextWindow（tokens）继续兼容
+    if let Some(kb) = body.get("contextWindowKb").and_then(Value::as_u64) {
+        settings.context_window = kb.min(super::budget::MAX_CONTEXT_KB) * super::budget::TOKENS_PER_KB as u64;
+    } else if let Some(window) = body.get("contextWindow").and_then(Value::as_u64) {
         settings.context_window = window.min(2_000_000);
     }
     if let Some(models) = body.get("models").and_then(Value::as_array) {
@@ -269,6 +302,21 @@ pub fn apply(body: &Value) -> XResult<Value> {
                         .unwrap_or_else(default_temperature)
                 })
                 .clamp(0.0, 2.0);
+            // 没传 = 沿用旧值（老配置里没有这两个字段，别把它们抹成默认）
+            let old_model = old.iter().find(|old_model| old_model.id == id);
+            let reasoning_effort = item
+                .get("reasoningEffort")
+                .and_then(Value::as_str)
+                .map(normalize_reasoning_effort)
+                .or_else(|| {
+                    old_model.map(|model| normalize_reasoning_effort(&model.reasoning_effort))
+                })
+                .unwrap_or_else(default_reasoning_effort);
+            let context_size_kb = item
+                .get("contextSizeKb")
+                .and_then(Value::as_u64)
+                .unwrap_or_else(|| old_model.map(|model| model.context_size_kb).unwrap_or(0))
+                .min(super::budget::MAX_CONTEXT_KB);
             next.push(ModelEntry {
                 id,
                 name: item.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
@@ -291,6 +339,8 @@ pub fn apply(body: &Value) -> XResult<Value> {
                     .or_else(|| item.get("supportEmbedding").and_then(Value::as_bool))
                     .unwrap_or(false),
                 temperature,
+                reasoning_effort,
+                context_size_kb,
             });
         }
         settings.models = next;
@@ -471,11 +521,26 @@ fn temperature_rejected(message: &str) -> bool {
     message.to_lowercase().contains("temperature")
 }
 
-/// 发送一次 chat/completions 请求，带 temperature 智能容错。
+/// 已确认不支持 `reasoning_effort` 参数的模型（`baseUrl|model`）。
+static NO_REASONING_EFFORT: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+
+fn no_reasoning_models() -> &'static Mutex<HashSet<String>> {
+    NO_REASONING_EFFORT.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+/// 上游错误是不是在说「reasoning_effort 参数不收」（有些兼容网关会拒绝未知字段）。
+fn reasoning_rejected(message: &str) -> bool {
+    let lower = message.to_lowercase();
+    lower.contains("reasoning_effort")
+        || lower.contains("reasoning effort")
+        || (lower.contains("reasoning")
+            && (lower.contains("unsupported") || lower.contains("not supported") || lower.contains("unknown")))
+}
+
+/// 发送一次 chat/completions 请求，带 temperature / reasoning_effort 智能容错。
 ///
-/// 第一次发仍带 temperature（大多数模型都认，压低温度对稳定输出有价值）；
-/// 若被上游 400 且错误提到 temperature，则去掉该参数**原地重试一次**，
-/// 并把该模型记进进程内黑名单，之后再发就直接省掉它。
+/// 第一次发仍带配好的参数；若被上游 400 且错误点名该参数不支持，
+/// 则去掉该参数**原地重试一次**，并把该模型记进进程内黑名单，之后再发就直接省掉它。
 fn post_chat(
     kind: &'static str,
     url: &str,
@@ -483,20 +548,28 @@ fn post_chat(
     body: &mut Value,
     accept: &str,
 ) -> XResult<ureq::Response> {
-    // 快照要在**重试循环之前**记：容错重试只是把 temperature 摘掉，
+    // 快照要在**重试循环之前**记：容错重试只是把参数摘掉，
     // 用户想看的是「这次到底发了什么」，记一次就够，别记成两条。
     record_sent(kind, body);
     let key = format!("{}|{}", model.base_url.trim_end_matches('/'), model.model);
-    let mut strip = no_temperature_models()
+    let mut strip_temperature = no_temperature_models()
+        .lock()
+        .ok()
+        .map(|set| set.contains(&key))
+        .unwrap_or(false);
+    let mut strip_reasoning = no_reasoning_models()
         .lock()
         .ok()
         .map(|set| set.contains(&key))
         .unwrap_or(false);
     let mut last_error: Option<XError> = None;
-    for _ in 0..2 {
-        if strip {
-            if let Some(object) = body.as_object_mut() {
+    for _ in 0..3 {
+        if let Some(object) = body.as_object_mut() {
+            if strip_temperature {
                 object.remove("temperature");
+            }
+            if strip_reasoning {
+                object.remove("reasoning_effort");
             }
         }
         match ureq::post(url)
@@ -510,9 +583,17 @@ fn post_chat(
             Err(ureq::Error::Status(code, response)) => {
                 let text = response.into_string().unwrap_or_default();
                 let err = status_error(code, text.clone());
-                if code == 400 && !strip && temperature_rejected(&text) {
-                    strip = true;
+                if code == 400 && !strip_temperature && temperature_rejected(&text) {
+                    strip_temperature = true;
                     if let Ok(mut set) = no_temperature_models().lock() {
+                        set.insert(key.clone());
+                    }
+                    last_error = Some(err);
+                    continue;
+                }
+                if code == 400 && !strip_reasoning && reasoning_rejected(&text) {
+                    strip_reasoning = true;
+                    if let Ok(mut set) = no_reasoning_models().lock() {
                         set.insert(key.clone());
                     }
                     last_error = Some(err);
@@ -663,6 +744,10 @@ fn request_body(model: &ModelEntry, messages: Value, stream: bool) -> Value {
     }
     if model.max_tokens > 0 {
         body["max_tokens"] = json!(model.max_tokens);
+    }
+    let effort = normalize_reasoning_effort(&model.reasoning_effort);
+    if effort != "auto" {
+        body["reasoning_effort"] = json!(effort);
     }
     body
 }
@@ -1396,5 +1481,44 @@ mod tests {
         assert_eq!(host_of("http://[::1]:9000").as_deref(), Some("::1"));
         // 端口不能混进 host，否则 "127.0.0.1:80" 会解析失败
         assert_eq!(host_of("127.0.0.1:8080").as_deref(), Some("127.0.0.1"));
+    }
+
+    #[test]
+    fn reasoning_effort_is_normalized_and_sent_only_when_set() {
+        for (raw, expected) in [
+            ("low", "low"),
+            (" Medium ", "medium"),
+            ("HIGH", "high"),
+            ("max", "high"),
+            ("xhigh", "high"),
+            ("auto", "auto"),
+            ("", "auto"),
+            ("bogus", "auto"),
+        ] {
+            assert_eq!(normalize_reasoning_effort(raw), expected, "{raw}");
+        }
+        let mut model = ModelEntry::default();
+        let body = request_body(&model, json!([]), false);
+        assert!(body.get("reasoning_effort").is_none(), "auto 不应发送 reasoning_effort");
+        model.reasoning_effort = "high".to_string();
+        let body = request_body(&model, json!([]), false);
+        assert_eq!(body["reasoning_effort"], json!("high"));
+        // max 归一为 high 再发
+        model.reasoning_effort = "max".to_string();
+        let body = request_body(&model, json!([]), false);
+        assert_eq!(body["reasoning_effort"], json!("high"));
+    }
+
+    #[test]
+    fn reasoning_rejected_detects_unsupported_parameter() {
+        for msg in [
+            "Unsupported parameter: reasoning_effort",
+            "invalid request: reasoning effort is not supported",
+            "Unknown field reasoning",
+        ] {
+            assert!(reasoning_rejected(msg), "{msg}");
+        }
+        assert!(!reasoning_rejected("invalid api key"));
+        assert!(!reasoning_rejected("max_tokens is too large"));
     }
 }

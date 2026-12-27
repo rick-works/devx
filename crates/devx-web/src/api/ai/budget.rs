@@ -13,6 +13,14 @@ pub const AUTO_COMPRESS_PERCENT: f64 = 80.0;
 pub const DEFAULT_CONTEXT_WINDOW: usize = 128_000;
 pub const MIN_CONTEXT_WINDOW: usize = 8_000;
 pub const MAX_CONTEXT_WINDOW: usize = 2_000_000;
+/// 上下文大小的展示与设置单位 KB：1 KB = 1000 tokens（与 128K/200K/1M 的常见口径一致）
+pub const TOKENS_PER_KB: usize = 1000;
+/// 单模型或全局上下文大小（KB）上限
+pub const MAX_CONTEXT_KB: u64 = 2000;
+
+pub fn kb_to_tokens(kb: u64) -> usize {
+    (kb.min(MAX_CONTEXT_KB) as usize).saturating_mul(TOKENS_PER_KB)
+}
 
 /// 不配置上下文窗口时，按常见模型名给一个保守默认；用户可在「设置 → AI 服务 → 基础」
 /// 里统一覆盖（`contextWindow`，0 = 自动）。
@@ -48,6 +56,10 @@ fn configured_or_env_window() -> Option<usize> {
 }
 
 pub fn window_for_model(model: &ModelEntry) -> usize {
+    // 单个模型配了上下文大小（KB）时优先用它；否则用全局设置 / 环境变量 / 按模型名自动识别
+    if model.context_size_kb > 0 {
+        return kb_to_tokens(model.context_size_kb).clamp(MIN_CONTEXT_WINDOW, MAX_CONTEXT_WINDOW);
+    }
     configured_or_env_window().unwrap_or_else(|| auto_window(&model.model, &model.name))
 }
 
@@ -198,4 +210,29 @@ pub fn fit_values(messages: &[Value], budget_tokens: usize) -> Vec<Value> {
         .unwrap_or(kept.len());
     kept.drain(..start);
     kept
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn kb_to_tokens_and_window_prefers_model_context_kb() {
+        assert_eq!(kb_to_tokens(128), 128_000);
+        assert_eq!(kb_to_tokens(0), 0);
+        assert_eq!(kb_to_tokens(9999), MAX_CONTEXT_WINDOW);
+        let model = ModelEntry {
+            model: "gpt-4o".to_string(),
+            context_size_kb: 200,
+            ..Default::default()
+        };
+        assert_eq!(window_for_model(&model), 200_000);
+        // 0 = 自动：按模型名给出默认窗口
+        let auto = ModelEntry {
+            model: "gpt-4o".to_string(),
+            context_size_kb: 0,
+            ..Default::default()
+        };
+        assert_eq!(window_for_model(&auto), auto_window("gpt-4o", ""));
+    }
 }

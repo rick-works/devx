@@ -416,6 +416,23 @@
                   <span class="ai-mode-tx">{{ $t('ai.modeAgent') }}</span>
                 </button>
               </div>
+              <!-- 提示词增强：把草稿扩写成更清晰的提示词；增强后可一键恢复原文 -->
+              <div class="composer-prompt-tools">
+                <button type="button" class="composer-enhance" data-g="5"
+                        :disabled="enhancing || generating || !aiInput.trim()"
+                        v-fast-tip="() => $t('ai.enhanceTip')"
+                        @click="enhanceInput">
+                  <el-icon :size="12" :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
+                  <span class="prompt-btn-tx">{{ enhancing ? $t('ai.enhancing') : $t('ai.enhancePrompt') }}</span>
+                </button>
+                <button v-if="canRestorePrompt" type="button" class="composer-restore" data-g="6"
+                        :disabled="enhancing || generating"
+                        v-fast-tip="() => $t('ai.restoreTip')"
+                        @click="restorePrompt">
+                  <el-icon :size="12"><RefreshLeft /></el-icon>
+                  <span class="prompt-btn-tx">{{ $t('ai.restoreOriginal') }}</span>
+                </button>
+              </div>
               <!-- 右侧：模型选择 + 上下文用量环 + 语音输入 + 主按钮 -->
               <div class="composer-right">
                 <!-- 模型选择：自定义下拉按钮。
@@ -850,14 +867,14 @@ import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount, watch, d
 import { useRoute } from 'vue-router'
 import { saveGenerated } from '../../utils/useExportTask'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ChatDotRound, DocumentCopy, Close, Cpu, Notebook, Download, Grid, Search, Aim, DataAnalysis, Folder, Loading, ArrowDown, ArrowRight, Select, Coin, Connection, Promotion, Switch, Plus, Edit, EditPen, Clock, Microphone, Bell, Tickets, List, Delete, MagicStick, View, User } from '@element-plus/icons-vue'
+import { ChatDotRound, DocumentCopy, Close, Cpu, Notebook, Download, Grid, Search, Aim, DataAnalysis, Folder, Loading, ArrowDown, ArrowRight, Select, Coin, Connection, Promotion, Switch, Plus, Edit, EditPen, Clock, Microphone, Bell, Tickets, List, Delete, MagicStick, View, User, RefreshLeft } from '@element-plus/icons-vue'
 import AiMark from '../../common/AiMark.vue'
 import AiChangeCard from './AiChangeCard.vue'
 import AiToolDetail from './AiToolDetail.vue'
 import AiRequestLog from './AiRequestLog.vue'
 import AiSendPreview from './AiSendPreview.vue'
 import { aiChat, aiChatStream, aiDataDict, aiInsight, aiAskStream, aiWarmup, aiExportDoc, getAiConfig, listConnections, listDatabases, listSchemas, listTables, listProcedures,
-  aiAgentStream, aiJobResumeStream, aiThreadList, aiThreadGet, aiThreadDelete, aiThreadTrim, aiThreadRename, aiThreadSummary, aiContextUsage, aiCompress, aiMemoryList, aiMemoryAdd, aiMemoryDelete,
+  aiAgentStream, aiJobResumeStream, aiThreadList, aiThreadGet, aiThreadDelete, aiThreadTrim, aiThreadRename, aiThreadSummary, aiContextUsage, aiCompress, aiEnhancePrompt, aiMemoryList, aiMemoryAdd, aiMemoryDelete,
   aiMemoryDetach,
   aiChangeList, aiChangeAllow, aiChangeApprove, aiChangeConfirm, aiChangeApply, aiChangeUndo, aiChangeReject, aiChangeSkip, aiChangeUnskip,
   aiChangeDelete, aiChangeClear,
@@ -865,6 +882,7 @@ import { aiChat, aiChatStream, aiDataDict, aiInsight, aiAskStream, aiWarmup, aiE
   aiEventList, aiEventExportUrl, listPlugins, getSettings, putSetting } from '../../api'
 import { renderMarkdown, extractCodeBlocks } from '../../utils/markdown'
 import { t, te, locale } from '../../utils/i18n'
+import { errMsg } from '../../utils/errMsg'
 import { schemaLevelOf, hideDbLevelOf } from '../../types'
 import DbLogo from '../../common/DbLogo.vue'
 import { envLabel, PREDEF_ENVS } from '../../utils/envs.js'
@@ -1164,6 +1182,60 @@ const isChatSkill = computed(() =>
 
 /** 统一输入框：所有 Skill 共用，行为由当前 Skill 决定 */
 const aiInput = ref('')
+
+// ---- 增强提示词 / 恢复原文 ----
+const enhancing = ref(false)
+/** 增强前的原文（有值且当前内容不同于原文时出现「恢复原文」） */
+const originalPrompt = ref('')
+/** 模型返回的增强结果（用于判定当前是否仍是增强后的内容） */
+const enhancedPrompt = ref('')
+const canRestorePrompt = computed(() =>
+  !!originalPrompt.value && !!enhancedPrompt.value
+  && !!aiInput.value.trim() && aiInput.value.trim() !== originalPrompt.value.trim())
+// 输入框被清空（发送 / 新会话）时一并丢弃增强状态
+watch(aiInput, (value) => {
+  if (!String(value || '').trim()) {
+    originalPrompt.value = ''
+    enhancedPrompt.value = ''
+  }
+})
+const enhanceInput = async () => {
+  if (enhancing.value) return
+  const text = aiInput.value.trim()
+  if (!text) { ElMessage.warning(t('ai.enhanceEmpty')); return }
+  enhancing.value = true
+  try {
+    const res = await aiEnhancePrompt({
+      prompt: text,
+      modelId: selectedModelId.value || 'auto',
+      lang: String(locale.value || '').toLowerCase().startsWith('en') ? 'en' : 'zh'
+    })
+    const next = String(res?.prompt || '').trim()
+    if (!next) { ElMessage.warning(t('ai.enhanceEmptyResult')); return }
+    // 连续增强时仍保留最初的原文，避免「恢复原文」被覆盖成上一次增强结果
+    if (!originalPrompt.value) originalPrompt.value = text
+    enhancedPrompt.value = next
+    aiInput.value = next
+    nextTick(() => {
+      const el = inputRef.value?.textarea || document.querySelector('.ai-panel .composer-textarea textarea')
+      if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* ignore */ } }
+    })
+  } catch (e) {
+    ElMessage.error(t('ai.enhanceFailed', { msg: errMsg(e) }))
+  } finally {
+    enhancing.value = false
+  }
+}
+const restorePrompt = () => {
+  if (!originalPrompt.value) return
+  aiInput.value = originalPrompt.value
+  originalPrompt.value = ''
+  enhancedPrompt.value = ''
+  nextTick(() => {
+    const el = inputRef.value?.textarea || document.querySelector('.ai-panel .composer-textarea textarea')
+    if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length) } catch { /* ignore */ } }
+  })
+}
 
 /** 各 Skill 的输入框提示语 */
 const PLACEHOLDERS = computed(() => ({
@@ -4798,7 +4870,22 @@ watch([currentModelLabel, () => ctxTables.value.length, () => locale.value], () 
 .composer-bar .icon-only .composer-ctx-tx,
 .composer-bar .icon-only .composer-pick-tx,
 .composer-bar .icon-only .skill-btn-tx,
+.composer-bar .icon-only .composer-enhance .prompt-btn-tx,
+.composer-bar .icon-only .composer-restore .prompt-btn-tx,
 .composer-bar .icon-only .ai-mode-tx { display: none; }
+.composer-prompt-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.composer-enhance, .composer-restore {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px;
+  border: 1px solid var(--dc-border); border-radius: 8px; background: transparent;
+  color: var(--dc-text-mid, var(--dc-text)); font-size: 12px; font-family: inherit; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: border-color .15s ease, color .15s ease, background .15s ease, opacity .15s ease;
+}
+.composer-enhance:hover:not(:disabled), .composer-restore:hover:not(:disabled) {
+  border-color: var(--dc-primary); color: var(--dc-primary); background: var(--dc-primary-wash);
+}
+.composer-enhance:disabled, .composer-restore:disabled { opacity: .5; cursor: default; }
+.composer-enhance.icon-only, .composer-restore.icon-only { padding: 0 8px; }
 .composer-bar .icon-only .ai-mode-btn { padding: 0 7px; }
 /* 收窄 padding：.icon-only 可能在外层 el-dropdown 根 div 上（四个下拉），
    也可能直接加在按钮自身（深度思考 / 记事，它们的 data-g 就在 button 上），两种都要盖住 */

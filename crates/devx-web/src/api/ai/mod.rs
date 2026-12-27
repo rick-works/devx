@@ -942,6 +942,7 @@ pub fn routes() -> Router<AppState> {
         .route("/api/ai/ddl", post(chat::generate_ddl))
         .route("/api/ai/filter", post(chat::filter))
         .route("/api/ai/rewrite", post(chat::rewrite))
+        .route("/api/ai/enhance-prompt", post(chat::enhance_prompt))
         .route("/api/ai/plan", post(chat::plan))
         .route("/api/ai/export/doc", post(doc::export_doc))
         // 规则类（不消耗模型）

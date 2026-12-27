@@ -568,6 +568,8 @@ export const aiChat = (payload) => http.post('/api/ai/chat', payload).then(r => 
 export const aiContextUsage = (payload) => http.post('/api/ai/context/usage', payload).then(r => r.data)
 // 把更早的对话压成可接续摘要（调模型，返回 { summary, usage }）
 export const aiCompress = (payload) => http.post('/api/ai/compress', payload, { timeout: 180000 }).then(r => r.data)
+// 增强提示词：把输入框里的需求草稿扩写成更清晰、更具体的提示词（不查库、不执行）
+export const aiEnhancePrompt = (payload) => http.post('/api/ai/enhance-prompt', payload, { timeout: 120000 }).then(r => r.data)
 // 保存 / 清空某个会话的压缩摘要（重开会话继续用摘要续聊）
 export const aiThreadSummary = (id, payload) =>
   http.post('/api/ai/threads/' + encodeURIComponent(id) + '/summary', payload).then(r => r.data)

@@ -633,6 +633,13 @@ impl Store {
         if !has_col("ai_models", "temperature")? {
             conn.execute_batch("ALTER TABLE ai_models ADD COLUMN temperature REAL NOT NULL DEFAULT 0.2;")?;
         }
+        // ai_models 加推理强度与上下文大小（KB；0 = 按默认/自动）
+        if !has_col("ai_models", "reasoning_effort")? {
+            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN reasoning_effort TEXT NOT NULL DEFAULT 'auto';")?;
+        }
+        if !has_col("ai_models", "context_size_kb")? {
+            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN context_size_kb INTEGER NOT NULL DEFAULT 0;")?;
+        }
         // ai_settings 加 context_window：上下文窗口（tokens，0 = 按模型自动）
         if !has_col("ai_settings", "context_window")? {
             conn.execute_batch("ALTER TABLE ai_settings ADD COLUMN context_window INTEGER NOT NULL DEFAULT 0;")?;
@@ -1275,6 +1282,10 @@ pub struct AiModelRow {
     pub embedding: bool,
     /// 采样温度（0 = 请求里不带该参数，跟随服务端默认）。
     pub temperature: f64,
+    /// 推理强度：auto / low / medium / high
+    pub reasoning_effort: String,
+    /// 该模型的上下文大小（KB，0 = 用默认窗口 / 自动识别）
+    pub context_size_kb: u64,
 }
 
 /// 「ai_settings」单行 + 它带的一组模型。
@@ -1364,7 +1375,8 @@ impl Store {
         };
         let models = {
             let mut stmt = conn.prepare(
-                "SELECT id, name, base_url, api_key, model, max_tokens, embedding, temperature \
+                "SELECT id, name, base_url, api_key, model, max_tokens, embedding, temperature, \
+                 reasoning_effort, context_size_kb \
                  FROM ai_models ORDER BY ordinal",
             )?;
             let rows = stmt.query_map([], |row| {
@@ -1377,6 +1389,8 @@ impl Store {
                     max_tokens: row.get::<_, i64>(5)?.max(0) as u64,
                     embedding: row.get::<_, i64>(6)? != 0,
                     temperature: row.get(7)?,
+                    reasoning_effort: row.get(8)?,
+                    context_size_kb: row.get::<_, i64>(9)?.max(0) as u64,
                 })
             })?;
             rows.collect::<rusqlite::Result<Vec<_>>>()?
@@ -1412,8 +1426,8 @@ impl Store {
         tx.execute("DELETE FROM ai_models", [])?;
         {
             let mut stmt = tx.prepare(
-                "INSERT INTO ai_models (ordinal, id, name, base_url, api_key, model, max_tokens, embedding, temperature) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                "INSERT INTO ai_models (ordinal, id, name, base_url, api_key, model, max_tokens, embedding, temperature, reasoning_effort, context_size_kb) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
             )?;
             for (index, model) in settings.models.iter().enumerate() {
                 stmt.execute(params![
@@ -1425,7 +1439,9 @@ impl Store {
                     model.model,
                     model.max_tokens as i64,
                     model.embedding as i64,
-                    model.temperature
+                    model.temperature,
+                    model.reasoning_effort,
+                    model.context_size_kb as i64
                 ])?;
             }
         }
@@ -3149,7 +3165,9 @@ CREATE TABLE IF NOT EXISTS ai_models (
     model      TEXT NOT NULL DEFAULT '',
     max_tokens INTEGER NOT NULL DEFAULT 0,
     embedding  INTEGER NOT NULL DEFAULT 0,
-    temperature REAL NOT NULL DEFAULT 0.2
+    temperature REAL NOT NULL DEFAULT 0.2,
+    reasoning_effort TEXT NOT NULL DEFAULT 'auto',
+    context_size_kb  INTEGER NOT NULL DEFAULT 0
 );
 
 -- 用量账本两级：每天的总次数 / 每个模型每天的次数与 token。

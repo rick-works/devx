@@ -350,6 +350,30 @@
                 <span>{{ $t('plat.ai.modeAct') }}</span>
               </button>
             </div>
+            <!-- 提示词增强：把草稿扩写成更清晰的提示词；增强后可一键恢复原文 -->
+            <div class="composer-prompt-tools">
+              <button
+                type="button"
+                class="composer-enhance"
+                :disabled="enhancing || working || !goal.trim()"
+                :title="$t('ai.enhanceTip')"
+                @click="enhanceGoal"
+              >
+                <el-icon :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
+                <span class="prompt-btn-tx">{{ enhancing ? $t('ai.enhancing') : $t('ai.enhancePrompt') }}</span>
+              </button>
+              <button
+                v-if="canRestoreGoal"
+                type="button"
+                class="composer-restore"
+                :disabled="enhancing || working"
+                :title="$t('ai.restoreTip')"
+                @click="restoreGoal"
+              >
+                <el-icon><RefreshLeft /></el-icon>
+                <span class="prompt-btn-tx">{{ $t('ai.restoreOriginal') }}</span>
+              </button>
+            </div>
             <el-dropdown trigger="click" placement="top-end" popper-class="ai-model-dropdown" @command="pickModel">
               <button class="composer-pick" type="button" :title="currentModelLabel">
                 <el-icon><Cpu /></el-icon>
@@ -441,7 +465,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { ElMessage } from 'element-plus'
 import {
   Close, Loading, ChatDotRound, Aim, Promotion, Cpu, ArrowDown, ArrowRight, Select,
-  Warning, WarningFilled, Delete, Clock, EditPen, DocumentCopy, User, Microphone, Bell
+  Warning, WarningFilled, Delete, Clock, EditPen, DocumentCopy, User, Microphone, Bell,
+  MagicStick, RefreshLeft
 } from '@element-plus/icons-vue'
 import AiMark from '../../common/AiMark.vue'
 import AiUsageNote from '../../common/AiUsageNote.vue'
@@ -449,7 +474,7 @@ import AiContextMeter from '../../common/AiContextMeter.vue'
 import { t, locale } from '../../utils/i18n'
 import { errMsg } from '../../utils/errMsg'
 import { renderMarkdown } from '../../utils/markdown'
-import { getAiConfig, aiContextUsage, aiCompress, aiMemoryList, aiMemoryAdd, aiMemoryDelete } from '../../api'
+import { getAiConfig, aiContextUsage, aiCompress, aiEnhancePrompt, aiMemoryList, aiMemoryAdd, aiMemoryDelete } from '../../api'
 import { approveOpsStep, askOpsHost, listOpsRuns, planOpsRunStream, rejectOpsStep } from '../../api/ops'
 import { readBackendSetting, writeBackendSetting, writeBackendSettingNow } from '../../utils/backendPrefs'
 
@@ -535,6 +560,48 @@ const planning = ref(false)
 const asking = ref(false)
 const errText = ref('')
 const goal = ref('')
+
+// ---- 增强提示词 / 恢复原文（与数据库 AI 面板同一套交互） ----
+const enhancing = ref(false)
+const originalGoal = ref('')
+const enhancedGoal = ref('')
+const canRestoreGoal = computed(() =>
+  !!originalGoal.value && !!enhancedGoal.value
+  && !!goal.value.trim() && goal.value.trim() !== originalGoal.value.trim())
+watch(goal, (value) => {
+  if (!String(value || '').trim()) {
+    originalGoal.value = ''
+    enhancedGoal.value = ''
+  }
+})
+const enhanceGoal = async () => {
+  if (enhancing.value) return
+  const text = goal.value.trim()
+  if (!text) { ElMessage.warning(t('ai.enhanceEmpty')); return }
+  enhancing.value = true
+  try {
+    const res = await aiEnhancePrompt({
+      prompt: text,
+      modelId: selectedModelId.value || 'auto',
+      lang: String(locale.value || '').toLowerCase().startsWith('en') ? 'en' : 'zh'
+    })
+    const next = String(res?.prompt || '').trim()
+    if (!next) { ElMessage.warning(t('ai.enhanceEmptyResult')); return }
+    if (!originalGoal.value) originalGoal.value = text
+    enhancedGoal.value = next
+    goal.value = next
+  } catch (e) {
+    ElMessage.error(t('ai.enhanceFailed', { msg: errMsg(e) }))
+  } finally {
+    enhancing.value = false
+  }
+}
+const restoreGoal = () => {
+  if (!originalGoal.value) return
+  goal.value = originalGoal.value
+  originalGoal.value = ''
+  enhancedGoal.value = ''
+}
 
 // ===== 记忆：全局长期约定（与数据库 AI 面板的「记忆」同一份数据，服务器对话只取全局项） =====
 const mateOpen = ref(false)
@@ -1787,13 +1854,25 @@ onBeforeUnmount(() => {
 .composer-textarea :deep(.el-textarea__inner:focus) { box-shadow: none !important; outline: none; }
 .composer-textarea :deep(.el-textarea__inner::placeholder) { color: var(--dc-text-weak); }
 .composer-textarea :deep(.el-textarea) { border: none !important; box-shadow: none !important; background: transparent !important; }
-.composer-bar { display: flex; align-items: center; gap: 6px; padding: 7px 8px 8px; border-top: 1px solid var(--dc-border-soft, var(--dc-border)); overflow: hidden; }
+.composer-bar { display: flex; align-items: center; flex-wrap: wrap; row-gap: 6px; gap: 6px; padding: 7px 8px 8px; border-top: 1px solid var(--dc-border-soft, var(--dc-border)); overflow: hidden; }
+.composer-prompt-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .composer-bar > * { flex-shrink: 0; }
 .mode-switch { display: inline-flex; align-items: center; gap: 2px; height: 28px; padding: 2px; box-sizing: border-box; border: 1px solid var(--dc-border); border-radius: 8px; background: var(--dc-bg-soft, var(--dc-bg-hover)); }
 .mode-btn { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border: none; border-radius: 6px; background: transparent; color: var(--dc-text-dim); font-size: 11.5px; font-weight: 600; font-family: inherit; line-height: 1; cursor: pointer; transition: color .15s ease, background .15s ease, box-shadow .15s ease; }
 .mode-btn .el-icon { font-size: 12px; }
 .mode-btn:hover { color: var(--dc-primary); }
 .mode-btn.active { color: var(--dc-primary); background: var(--dc-primary-wash); box-shadow: inset 0 0 0 1px var(--dc-primary); }
+.composer-enhance, .composer-restore {
+  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 28px; padding: 0 8px;
+  border: 1px solid var(--dc-border); border-radius: 8px; background: transparent;
+  color: var(--dc-text-mid, var(--dc-text)); font-size: 12px; font-family: inherit; line-height: 1; white-space: nowrap;
+  cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease, opacity .15s ease;
+}
+.composer-enhance:hover:not(:disabled), .composer-restore:hover:not(:disabled) {
+  border-color: var(--dc-primary); color: var(--dc-primary); background: var(--dc-primary-wash);
+}
+.composer-enhance:disabled, .composer-restore:disabled { opacity: .5; cursor: default; }
+.is-spin { animation: spin 1s linear infinite; }
 .composer-bar :deep(.el-dropdown) { margin-left: auto; line-height: 1; }
 .composer-pick { display: inline-flex; align-items: center; gap: 4px; height: 28px; max-width: 140px; padding: 0 9px; border: 1px solid var(--dc-border); border-radius: 8px; background: transparent; color: var(--dc-text); font-size: 12px; font-family: inherit; cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease; }
 .composer-pick:hover { border-color: var(--dc-primary); color: var(--dc-primary); }

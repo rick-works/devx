@@ -1336,6 +1336,103 @@ pub async fn rewrite(State(state): State<AppState>, Json(req): Json<AiRequest>) 
     Ok(Json(json!({ "success": true, "content": extract_sql(&raw) })))
 }
 
+/// `POST /api/ai/enhance-prompt` —— 把输入框里的需求草稿扩写成更清晰、更具体的提示词。
+///
+/// 只做「改写提示词」，不查数据库上下文、不执行任何操作；返回体里的 `prompt`
+/// 会直接替换输入框内容，原文由前端保存以便「恢复原文」。
+pub async fn enhance_prompt(Json(req): Json<AiRequest>) -> XResult<Json<Value>> {
+    let text = req.ask_text();
+    if text.is_empty() {
+        return Err(XError::bad_request("请先输入提示词"));
+    }
+    let system = enhance_system(req.lang.as_deref());
+    let model = config::resolve(req.model_id.as_deref())?;
+    config::audit("prompt.enhance", &text);
+    let messages = vec![Msg {
+        role: "user".to_string(),
+        content: text,
+    }];
+    let raw = run_blocking(move || config::chat(&model, &system, &messages)).await?;
+    let prompt = clean_enhanced_prompt(&raw);
+    if prompt.is_empty() {
+        return Err(XError::bad_request("模型没有返回有效的提示词"));
+    }
+    Ok(Json(json!({ "success": true, "prompt": prompt })))
+}
+
+/// 增强提示词的 system：要求在原意不变的前提下补全背景、约束与输出格式。
+fn enhance_system(lang: Option<&str>) -> String {
+    let english = lang
+        .map(|value| value.trim().to_ascii_lowercase().starts_with("en"))
+        .unwrap_or(false);
+    if english {
+        "You are a prompt refinement assistant. The user gives you a rough draft of a request \
+         for a database / operations AI assistant. Rewrite it into one clear, specific, \
+         self-contained prompt: keep the original intent and every concrete detail (table names, \
+         column names, SQL snippets, limits, time ranges), add only helpful context such as \
+         background, constraints and the expected output format, and never invent facts the draft \
+         does not imply. Reply (in the same language as the draft) with ONLY the rewritten prompt — \
+         no preamble, no explanation, no surrounding quotes and no code fences."
+            .to_string()
+    } else {
+        "你是提示词优化助手。用户会给你一段写给数据库 / 运维 AI 助手的需求草稿。请在不改变原意的前提下，\
+         把它改写成一条清晰、具体、可直接执行的提示词：保留草稿里已有的全部具体信息（表名、列名、SQL 片段、\
+         时间范围、数量限制等），按需补齐必要的背景、约束条件与期望的输出格式；不要编造草稿里没有依据的业务事实。\
+         只输出改写后的提示词正文（语言与草稿一致），不要寒暄、不要解释、不要加引号或代码围栏。"
+            .to_string()
+    }
+}
+
+/// 清理模型返回的增强提示词：去掉代码围栏、「增强后的提示词：」之类引导语与整段包裹的引号。
+fn clean_enhanced_prompt(raw: &str) -> String {
+    let mut text = raw.trim().to_string();
+    if text.starts_with("```") {
+        // 有换行：丢掉首行（可能是 ```text）与末行围栏；单行 ```...``` 直接剥两端
+        if let Some(nl) = text.find('\n') {
+            let body = &text[nl + 1..];
+            let body = body.trim_end();
+            if let Some(stripped) = body.strip_suffix("```") {
+                text = stripped.trim().to_string();
+            }
+        } else if text.len() > 6 && text.ends_with("```") {
+            text = text[3..text.len() - 3].trim().to_string();
+        }
+    }
+    loop {
+        let before = text.clone();
+        for label in [
+            "增强后的提示词：",
+            "增强后的提示词:",
+            "优化后的提示词：",
+            "优化后的提示词:",
+            "改写后的提示词：",
+            "改写后的提示词:",
+            "Enhanced prompt:",
+            "Enhanced prompt：",
+        ] {
+            if let Some(rest) = text.strip_prefix(label) {
+                text = rest.trim().to_string();
+                break;
+            }
+        }
+        if text == before {
+            break;
+        }
+    }
+    for (open, close) in [('"', '"'), ('“', '”'), ('「', '」'), ('\'', '\'')] {
+        if text.starts_with(open) && text.ends_with(close) && text.chars().count() > 2 {
+            text = text
+                .chars()
+                .skip(1)
+                .take(text.chars().count().saturating_sub(2))
+                .collect::<String>()
+                .trim()
+                .to_string();
+        }
+    }
+    text
+}
+
 /// `POST /api/ai/plan` —— 把指令解析成操作计划（严格 JSON）。
 pub async fn plan(State(state): State<AppState>, Json(req): Json<AiRequest>) -> XResult<Json<Value>> {
     let command = req.ask_text();
@@ -1608,5 +1705,23 @@ mod tests {
         top_up_options(&mut opts, &names, CLARIFY_MIN_OPTIONS);
         assert_eq!(opts.len(), 5);
         assert_eq!(opts[0], "XF_NETAMOUNT");
+    }
+
+    #[test]
+    fn enhance_prompt_cleans_fences_labels_and_quotes() {
+        assert_eq!(
+            clean_enhanced_prompt("```markdown\n查一下今天的订单量\n```"),
+            "查一下今天的订单量"
+        );
+        assert_eq!(
+            clean_enhanced_prompt("增强后的提示词：\n查询 2026-12-27 的订单总数"),
+            "查询 2026-12-27 的订单总数"
+        );
+        assert_eq!(
+            clean_enhanced_prompt("Enhanced prompt: \"List the top 10 tables\""),
+            "List the top 10 tables"
+        );
+        assert_eq!(clean_enhanced_prompt("  「统计各门店销量」 "), "统计各门店销量");
+        assert_eq!(clean_enhanced_prompt(""), "");
     }
 }

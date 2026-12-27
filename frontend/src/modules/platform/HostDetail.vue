@@ -3103,7 +3103,7 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 /* 文件 */
 .files-pane { gap: 10px; }
 .files-toolbar { margin-bottom: 0; }
-.files-ro-bar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: 6px; padding: 5px 10px; border-radius: 4px; font-size: 12px; background: var(--el-color-warning-light-9, #fdf6ec); color: var(--el-color-warning, #e6a23c); }
+.files-ro-bar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: 6px; padding: 5px 10px; border-radius: 4px; font-size: 12px; border: 1px solid var(--dc-warn-border); background: var(--dc-warn-wash); color: var(--dc-warn-text); }
 .file-input-hidden { display: none; }
 .file-pathbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .file-path-input { flex: 1; min-width: 0; }
