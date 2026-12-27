@@ -1762,14 +1762,34 @@
     <h2 class="sec-title reveal" data-eyebrow="RELEASES">版本</h2>
 
     <div class="rel-timeline">
-      <!-- v3.2.2（最新） -->
+      <!-- v3.2.3（最新） -->
+      <article class="rel-item reveal">
+        <div class="rel-rail"><span class="rel-dot"></span></div>
+        <div class="rel-body">
+          <div class="rel-head">
+            <span class="rel-ver">v3.2.3</span>
+            <span class="rel-tag tag-patch">修订版</span>
+            <span class="rel-tag tag-latest">最新</span>
+            <span class="rel-date">2026-12-27</span>
+          </div>
+          <ul class="rel-notes">
+            <li><b>模型选择弹层改版</b>：思考强度与上下文大小直接在弹层里用滑杆调整（默认 High / 300K），悬停任意模型即显示它的配置卡片；左右两栏是各自独立的卡片、高度互不影响，悬停切换时模型列表的位置保持不动。</li>
+            <li><b>自动选择更聪明也更稳</b>：选中「自动选择」时不再显示模型参数卡片；按任务类型挑模型（增强提示词、翻译改写等轻任务用快模型，SQL / 智能体 / 数据分析用强模型）；首选模型额度耗尽、被限流或连不上时会自动换下一个可用模型，不再直接报错。</li>
+            <li><b>AI 输入区与桌面版语音输入</b>：输入框新增「增强提示词 / 恢复原文」一键改写（窄屏仅显示图标）；Windows 与 macOS 桌面版均放行麦克风权限（macOS 补齐麦克风 / 语音识别用途声明与音频输入授权），语音输入可正常使用。</li>
+          </ul>
+          <div class="rel-links">
+            <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.3" target="_blank" rel="noopener">发布说明</a>
+            <a class="btn btn-ghost" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.3" target="_blank" rel="noopener">下载 v3.2.3</a>
+          </div>
+        </div>
+      </article>
+      <!-- v3.2.2 -->
       <article class="rel-item reveal">
         <div class="rel-rail"><span class="rel-dot"></span></div>
         <div class="rel-body">
           <div class="rel-head">
             <span class="rel-ver">v3.2.2</span>
             <span class="rel-tag tag-patch">修订版</span>
-            <span class="rel-tag tag-latest">最新</span>
             <span class="rel-date">2026-12-27</span>
           </div>
           <ul class="rel-notes">

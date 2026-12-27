@@ -1,5 +1,10 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.3": [
+    "Redesigned model picker: adjust reasoning effort and context size right inside the dropdown with sliders (default High / 300K); hovering any model shows its configuration card; the two columns are independent cards whose heights no longer affect each other, and the model list stays in place while you hover.",
+    "Smarter and more resilient Auto: with Auto selected the model parameter card is hidden; models are chosen by task type (fast models for quick jobs such as prompt enhancement and translation, strong models for SQL / agent / analysis); when the preferred model runs out of quota, gets rate-limited or cannot be reached, the next available model is tried automatically instead of failing outright.",
+    "AI composer and desktop voice input: the prompt box gains one-click Enhance prompt / Restore original (icon-only on narrow screens); desktop builds on Windows and macOS now grant microphone permission (macOS also declares microphone / speech usage and the audio input entitlement) so voice input works."
+  ],
   "v3.2.2": [
     "Fixed new folders looking created but not showing up on read-only optical discs (such as the Windows install disc D:): the Files tab now detects read-only media, shows a notice at the top of the folder, and disables New Folder, Upload, Edit, Rename and Delete (Download still works); direct create / write calls to a read-only disc now return a clear reason (\"Access denied: the target may be a read-only medium (such as an optical disc) or you have no write permission\") instead of a raw PowerShell exception.",
     "Note: the Windows install disc is read-only (0 bytes free), so Windows itself cannot create files on it; File Explorer's \"New Folder\" on that drive is staged locally under the Burn folder, which looks successful but never appears on D:. Create or upload files on a local disk such as C: instead."
