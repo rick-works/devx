@@ -419,6 +419,9 @@ pub struct OpsFileList {
     pub path: String,
     pub parent: Option<String>,
     pub entries: Vec<OpsFileEntry>,
+    /// 当前目录所在磁盘是否只读（Windows 光驱/光盘等只读介质）；`None` = 未知或不适用
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_only: Option<bool>,
 }
 
 // ------------------------------------------------------------------ 表结构
@@ -4529,6 +4532,7 @@ pub fn list_host_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> 
         parent: parent_remote_path(&base),
         path: base,
         entries,
+        read_only: None,
     })
 }
 

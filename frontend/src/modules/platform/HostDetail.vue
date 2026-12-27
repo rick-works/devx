@@ -798,10 +798,23 @@
           <el-button size="small" :loading="loadingFiles" @click="loadFiles()">
             <el-icon><Refresh /></el-icon>{{ $t('plat.ops.refresh') }}
           </el-button>
-          <el-button v-if="!atDrivesRoot" size="small" @click="startMkdir">
+          <el-button
+            v-if="!atDrivesRoot"
+            size="small"
+            :disabled="filesReadOnly"
+            :title="filesReadOnly ? $t('plat.ops.files.readOnlyHint') : ''"
+            @click="startMkdir"
+          >
             <el-icon><FolderAdd /></el-icon>{{ $t('plat.ops.files.newFolder') }}
           </el-button>
-          <el-button v-if="!atDrivesRoot" size="small" :loading="uploading" @click="pickUpload()">
+          <el-button
+            v-if="!atDrivesRoot"
+            size="small"
+            :loading="uploading"
+            :disabled="filesReadOnly"
+            :title="filesReadOnly ? $t('plat.ops.files.readOnlyHint') : ''"
+            @click="pickUpload()"
+          >
             <el-icon v-if="!uploading"><Upload /></el-icon>{{ uploadButtonLabel }}
           </el-button>
           <input ref="fileInputEl" type="file" multiple class="file-input-hidden" @change="onFilePicked" />
@@ -819,6 +832,9 @@
           <el-icon><ArrowUp /></el-icon>{{ $t('plat.ops.files.up') }}
         </el-button>
         <el-button size="small" @click="goPath">{{ $t('plat.ops.files.go') }}</el-button>
+      </div>
+      <div v-if="filesReadOnly && !atDrivesRoot" class="files-ro-bar">
+        <el-icon><Warning /></el-icon><span>{{ $t('plat.ops.files.readOnlyHint') }}</span>
       </div>
       <div v-if="transfers.length" class="transfer-list">
         <div
@@ -883,20 +899,27 @@
                 >
                   <el-icon v-if="downloadPct(f) === null"><Download /></el-icon>{{ downloadLabel(f) }}
                 </el-button>
-                <el-button v-if="!f.isDir" size="small" text :disabled="!!fileBusy" @click="openEditor(f)">
+                <el-button v-if="!f.isDir" size="small" text :disabled="!!fileBusy || filesReadOnly" @click="openEditor(f)">
                   <el-icon><Edit /></el-icon>{{ $t('plat.ops.files.edit') }}
                 </el-button>
-                <el-button v-if="f.isDir" size="small" text :disabled="uploading" @click="pickUpload(f.path)">
+                <el-button
+                  v-if="f.isDir"
+                  size="small"
+                  text
+                  :disabled="uploading || filesReadOnly"
+                  :title="filesReadOnly ? $t('plat.ops.files.readOnlyHint') : ''"
+                  @click="pickUpload(f.path)"
+                >
                   <el-icon><Upload /></el-icon>{{ $t('plat.ops.files.upload') }}
                 </el-button>
-                <el-button size="small" text :disabled="!!fileBusy" @click="renameEntry(f)">
+                <el-button size="small" text :disabled="!!fileBusy || filesReadOnly" @click="renameEntry(f)">
                   <el-icon><EditPen /></el-icon>{{ $t('plat.ops.files.rename') }}
                 </el-button>
                 <el-button
                   size="small"
                   text
                   type="danger"
-                  :disabled="!!fileBusy && fileBusy !== 'delete:' + f.path"
+                  :disabled="(!!fileBusy && fileBusy !== 'delete:' + f.path) || filesReadOnly"
                   :loading="fileBusy === 'delete:' + f.path"
                   @click="deleteEntry(f)"
                 >
@@ -2013,6 +2036,8 @@ const loadLogs = async (silent = false) => {
 const filesPath = ref('')
 const filesParent = ref('')
 const fileEntries = ref([])
+// 当前目录位于只读介质（如 Windows 光驱/光盘）：禁止新建、上传、改名、删除
+const filesReadOnly = ref(false)
 const fileFilter = ref('')
 const filteredFiles = computed(() => {
   const kw = fileFilter.value.trim().toLowerCase()
@@ -2151,6 +2176,7 @@ const loadFiles = async (path, silent = false) => {
     if (props.host?.id !== hostId || seq !== filesReqSeq) return
     filesPath.value = res?.path || ''
     filesParent.value = res?.parent || ''
+    filesReadOnly.value = !!res?.readOnly
     if (!silent) filePathInput.value = displayRemotePath(filesPath.value)
     fileEntries.value = res?.entries || []
     if (silent) filesError.value = ''
@@ -2159,6 +2185,7 @@ const loadFiles = async (path, silent = false) => {
     if (!silent) {
       filesError.value = errMsg(e)
       fileEntries.value = []
+      filesReadOnly.value = false
     }
   } finally {
     if (!silent) loadingFiles.value = false
@@ -2198,6 +2225,10 @@ const onFileDblClick = (f, e) => {
 
 const startMkdir = async () => {
   if (fileBusy.value) return
+  if (filesReadOnly.value) {
+    ElMessage.warning(t('plat.ops.files.readOnlyHint'))
+    return
+  }
   try {
     const { value } = await ElMessageBox.prompt(
       t('plat.ops.files.newFolderPlaceholder'),
@@ -2230,6 +2261,10 @@ const startMkdir = async () => {
 
 const pickUpload = (dir) => {
   if (uploading.value) return
+  if (filesReadOnly.value) {
+    ElMessage.warning(t('plat.ops.files.readOnlyHint'))
+    return
+  }
   const el = fileInputEl.value
   if (!el) return
   uploadTargetDir.value = dir === undefined ? filesPath.value : dir
@@ -2822,6 +2857,7 @@ const resetForHost = () => {
   filesPath.value = ''
   filesParent.value = ''
   fileEntries.value = []
+  filesReadOnly.value = false
   fileFilter.value = ''
   filesError.value = ''
   filePathInput.value = ''
@@ -3067,6 +3103,7 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 /* 文件 */
 .files-pane { gap: 10px; }
 .files-toolbar { margin-bottom: 0; }
+.files-ro-bar { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-top: 6px; padding: 5px 10px; border-radius: 4px; font-size: 12px; background: var(--el-color-warning-light-9, #fdf6ec); color: var(--el-color-warning, #e6a23c); }
 .file-input-hidden { display: none; }
 .file-pathbar { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .file-path-input { flex: 1; min-width: 0; }

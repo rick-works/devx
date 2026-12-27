@@ -19,6 +19,8 @@ const PATH_MARK: &str = "@@DEVX_P@@";
 const ENTRY_MARK: &str = "@@DEVX_E@@";
 /// 根目录盘符条目：`@@DEVX_D@@<driveType>|<size>|<free>|<b64 盘符名>|<b64 卷标>`
 const DRIVE_MARK: &str = "@@DEVX_D@@";
+/// 当前目录所在磁盘是否只读：`@@DEVX_RO@@0|1`（光驱/光盘等只读介质为 1）
+const READONLY_MARK: &str = "@@DEVX_RO@@";
 /// 上传时的 stdin 数据分块（原始字节）：Base64 后约 64KB 一行，与 WinRM Send 分块对齐
 const WRITE_CHUNK_BYTES: usize = 48 * 1024;
 
@@ -71,9 +73,24 @@ fn marker_payload(stdout: &str, marker: &str) -> Option<String> {
 fn check_marker_error(stdout: &str) -> Result<()> {
     if let Some(raw) = marker_payload(stdout, ERR_MARK) {
         let msg = unb64(&raw).filter(|s| !s.trim().is_empty()).unwrap_or_else(|| "远程文件操作失败".into());
-        return Err(DevXError::new(ErrorCode::ConnConnectFailed, msg));
+        return Err(DevXError::new(ErrorCode::ConnConnectFailed, friendly_fs_error(&msg)));
     }
     Ok(())
+}
+
+/// PowerShell 的原始异常文案对用户不够直观：把常见的权限/路径错误润色成中文说明。
+fn friendly_fs_error(msg: &str) -> String {
+    let lower = msg.to_ascii_lowercase();
+    if lower.contains("access to the path") && lower.contains("denied") {
+        return "拒绝访问：目标可能为只读介质（如光盘）或没有写入权限".into();
+    }
+    if lower.contains("could not find a part of the path") {
+        return "路径不存在（上级目录缺失或路径无效）".into();
+    }
+    if lower.contains("the directory is not empty") {
+        return "目录不为空".into();
+    }
+    msg.to_string()
 }
 
 fn remote_err(message: impl Into<String>, detail: &str) -> DevXError {
@@ -156,6 +173,15 @@ try {
   $rem=$rp -replace '\\','/'
   if($rem -match '^[A-Za-z]:'){ $rem='/'+$rem }
   Write-Output ('@@DEVX_P@@'+[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($rem)))
+  $ro=0
+  try {
+    $rt=[IO.Path]::GetPathRoot($rp)
+    if($rt -match '^[A-Za-z]:\\$'){
+      $di=New-Object System.IO.DriveInfo($rt)
+      if($di.IsReady -and [int]$di.DriveType -eq 5){ $ro=1 }
+    }
+  } catch {}
+  Write-Output ('@@DEVX_RO@@'+$ro)
   Get-ChildItem -LiteralPath $rp -Force -ErrorAction Stop | ForEach-Object {
     $n=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($_.Name))
     $d= if($_.PSIsContainer){1}else{0}
@@ -217,12 +243,17 @@ pub fn list_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> {
     let stdout = run_fs_script(host, &script, 20_000)?;
     let mut base = String::new();
     let mut entries: Vec<OpsFileEntry> = Vec::new();
+    let mut read_only: Option<bool> = None;
     for line in stdout.lines() {
         let line = line.trim_end_matches('\r').trim();
         if let Some(raw) = line.strip_prefix(PATH_MARK) {
             let decoded = unb64(raw).unwrap_or_default();
             let rem = normalize_remote_path(&decoded);
             base = if rem.is_empty() || rem == "." { "/".to_string() } else { rem };
+            continue;
+        }
+        if let Some(raw) = line.strip_prefix(READONLY_MARK) {
+            read_only = Some(raw.trim() == "1");
             continue;
         }
         if line.starts_with(ENTRY_MARK) {
@@ -265,6 +296,7 @@ pub fn list_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> {
         parent: parent_remote_path(&base),
         path: base,
         entries,
+        read_only,
     })
 }
 
@@ -761,6 +793,18 @@ mod tests {
         assert_eq!(e.modified, 1700000000);
         assert!(!e.is_dir);
         assert_eq!(e.path, "/C:/Temp/中文 文件.txt");
+    }
+
+    #[test]
+    fn friendly_fs_error_translates_access_denied() {
+        let msg = format!(
+            "{ERR_MARK}{}",
+            b64(b"Exception calling \"Open\" with \"3\" argument(s): Access to the path 'D:\\x' is denied.")
+        );
+        let err = check_marker_error(&msg).unwrap_err();
+        assert!(err.message.contains("只读介质"), "{}", err.message);
+        assert_eq!(friendly_fs_error("The directory is not empty."), "目录不为空");
+        assert_eq!(friendly_fs_error("文件不存在"), "文件不存在");
     }
 
     #[test]

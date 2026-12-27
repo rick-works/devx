@@ -1762,14 +1762,33 @@
     <h2 class="sec-title reveal" data-eyebrow="RELEASES">版本</h2>
 
     <div class="rel-timeline">
-      <!-- v3.2.1（最新） -->
+      <!-- v3.2.2（最新） -->
+      <article class="rel-item reveal">
+        <div class="rel-rail"><span class="rel-dot"></span></div>
+        <div class="rel-body">
+          <div class="rel-head">
+            <span class="rel-ver">v3.2.2</span>
+            <span class="rel-tag tag-patch">修订版</span>
+            <span class="rel-tag tag-latest">最新</span>
+            <span class="rel-date">2026-12-27</span>
+          </div>
+          <ul class="rel-notes">
+            <li><b>修复只读光盘（如 Windows 安装盘 D:）下新建文件夹「看似成功却不显示」：文件页签会识别只读介质，在目录顶部提示「当前为只读介质（如光盘），无法新建、上传或修改文件」，并禁用新建文件夹、上传、编辑、重命名、删除操作（下载仍可用）；对只读盘直接调用新建/写入时，后端返回明确中文原因「拒绝访问：目标可能为只读介质（如光盘）或没有写入权限」，不再出现英文 PowerShell 异常。</b></li>
+            <li><b>说明</b>：Windows 安装光盘为只读介质（可用空间 0），系统无法在其上创建文件；资源管理器里对它「新建文件夹」会暂存到本机 Burn 目录，看起来成功但不会出现在 D:\。请在 C: 等本地磁盘上新建或上传。</li>
+          </ul>
+          <div class="rel-links">
+            <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.2" target="_blank" rel="noopener">发布说明</a>
+            <a class="btn btn-ghost" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.2" target="_blank" rel="noopener">下载 v3.2.2</a>
+          </div>
+        </div>
+      </article>
+      <!-- v3.2.1 -->
       <article class="rel-item reveal">
         <div class="rel-rail"><span class="rel-dot"></span></div>
         <div class="rel-body">
           <div class="rel-head">
             <span class="rel-ver">v3.2.1</span>
             <span class="rel-tag tag-patch">修订版</span>
-            <span class="rel-tag tag-latest">最新</span>
             <span class="rel-date">2026-12-27</span>
           </div>
           <ul class="rel-notes">

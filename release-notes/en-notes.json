@@ -1,5 +1,9 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.2": [
+    "Fixed new folders looking created but not showing up on read-only optical discs (such as the Windows install disc D:): the Files tab now detects read-only media, shows a notice at the top of the folder, and disables New Folder, Upload, Edit, Rename and Delete (Download still works); direct create / write calls to a read-only disc now return a clear reason (\"Access denied: the target may be a read-only medium (such as an optical disc) or you have no write permission\") instead of a raw PowerShell exception.",
+    "Note: the Windows install disc is read-only (0 bytes free), so Windows itself cannot create files on it; File Explorer's \"New Folder\" on that drive is staged locally under the Burn folder, which looks successful but never appears on D:. Create or upload files on a local disk such as C: instead."
+  ],
   "v3.2.1": [
     "Fixed WinRM 500 errors when uploading files to a Windows RDP host: read-only drives (such as the Windows install disk D:), missing folders or missing write permission now show a clear reason (e.g. \"Cannot write to the target folder (read-only medium or no write permission): D:\") instead of \"sending WinRM stdin failed ... The pipe has been ended\"; the target is checked before data is sent.",
     "Fixed remote file download not asking where to save: clicking Download in the SSH and RDP file lists now opens a save dialog first (native Save As in the desktop app, the file save picker in browsers) so you choose the folder, and cancelling does not download."
