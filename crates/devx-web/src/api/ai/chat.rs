@@ -45,6 +45,7 @@ async fn ask(
     user_id: &str,
     vars: &[(&str, &str)],
     with_context: bool,
+    task: config::TaskKind,
 ) -> XResult<String> {
     let system_base = prompts::render(system_id, &[])?;
     // user 模板里已经有 {{schemaContext}}（fix / explain / optimize）⇒ system 不再拼一份。
@@ -57,7 +58,7 @@ async fn ask(
         with_language(system_base, req.lang.as_deref())
     };
     let user = prompts::render(user_id, vars)?;
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit(user_id, &user);
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -75,6 +76,7 @@ async fn ask_with_usage(
     user_id: &str,
     vars: &[(&str, &str)],
     with_context: bool,
+    task: config::TaskKind,
 ) -> XResult<(String, Option<TokenUsage>)> {
     let system_base = prompts::render(system_id, &[])?;
     // 同 ask：user 里带了 schemaContext 就不再往 system 里重复塞表结构
@@ -86,7 +88,7 @@ async fn ask_with_usage(
         with_language(system_base, req.lang.as_deref())
     };
     let user = prompts::render(user_id, vars)?;
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit(user_id, &user);
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -101,13 +103,14 @@ async fn ask_inline(
     system: &str,
     user: String,
     with_context: bool,
+    task: config::TaskKind,
 ) -> XResult<String> {
     let system = if with_context {
         system_with_context(state, req, system).await
     } else {
         with_language(system.to_string(), req.lang.as_deref())
     };
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit("inline", &user);
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -123,13 +126,14 @@ async fn ask_inline_with_usage(
     system: &str,
     user: String,
     with_context: bool,
+    task: config::TaskKind,
 ) -> XResult<(String, Option<TokenUsage>)> {
     let system = if with_context {
         system_with_context(state, req, system).await
     } else {
         with_language(system.to_string(), req.lang.as_deref())
     };
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit("inline", &user);
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -752,7 +756,7 @@ pub async fn chat(State(state): State<AppState>, Json(req): Json<AiRequest>) -> 
     let summary_tokens = budget::summary_tokens(req.summary.as_deref());
     // 压缩摘要接在 system 末尾：更早的对话由前端压成一份摘要随请求带回
     let system = budget::summary_system(sys.text.clone(), req.summary.as_deref());
-    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded)?;
+    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded, config::TaskKind::Chat)?;
     let window = budget::window_for_model(&model);
     // 用量按完整历史算（前端据此决定何时压缩）；真正发给模型的历史下面再按窗口硬裁一次
     let context = context_snapshot(window, &sys, summary_tokens, 0, &req.history, &question);
@@ -791,7 +795,7 @@ pub async fn chat_stream(State(state): State<AppState>, Json(req): Json<AiReques
     let summary_tokens = budget::summary_tokens(req.summary.as_deref());
     let system = budget::summary_system(sys.text.clone(), req.summary.as_deref());
     // 未配置模型等错误在这一步就以 JSON 返回（前端能显示出来），而不是开一个流再报错
-    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded)?;
+    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded, config::TaskKind::Chat)?;
     let window = budget::window_for_model(&model);
     // 用量按完整历史算并随首帧发出，界面据此更新用量环；发给模型的历史下面按窗口硬裁
     let context = context_snapshot(window, &sys, summary_tokens, 0, &req.history, &question);
@@ -910,7 +914,7 @@ pub async fn context_usage(
     State(state): State<AppState>,
     Json(req): Json<AiRequest>,
 ) -> XResult<Json<Value>> {
-    let window = match config::resolve(req.model_id.as_deref()) {
+    let window = match config::resolve_for(req.model_id.as_deref(), config::TaskKind::Chat) {
         Ok(model) => budget::window_for_model(&model),
         Err(_) => budget::fallback_window(),
     };
@@ -1013,7 +1017,7 @@ pub async fn compress(
     } else {
         user.push_str("\n请输出更新后的完整摘要（只输出摘要正文）。");
     }
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), config::TaskKind::Analysis)?;
     let system = system.to_string();
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -1086,7 +1090,7 @@ pub async fn nl2sql(State(state): State<AppState>, Json(req): Json<AiRequest>) -
 4) 用户提示里已给出表名（如 etl_wide_sale表）视为已指定该表；补充信息里「用户已确认」的内容视为最终口径，直接采用，不要重复追问。"
     );
     let user = format!("### 需求\n{question}");
-    let raw = ask_inline(&state, &req, &system, user, true).await?;
+    let raw = ask_inline(&state, &req, &system, user, true, config::TaskKind::Sql).await?;
     let mut sql = extract_sql(&raw);
     if !looks_like_sql(&sql) {
         if let Some(found) = sql_from_lines(&raw) {
@@ -1230,6 +1234,7 @@ pub async fn explain(State(state): State<AppState>, Json(req): Json<AiRequest>) 
         "sql.explain.user",
         &[("schemaContext", &context), ("sql", &sql)],
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     Ok(Json(
@@ -1248,6 +1253,7 @@ pub async fn optimize(State(state): State<AppState>, Json(req): Json<AiRequest>)
         "sql.optimize.user",
         &[("schemaContext", &context), ("sql", &sql)],
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     Ok(Json(
@@ -1267,6 +1273,7 @@ pub async fn fix(State(state): State<AppState>, Json(req): Json<AiRequest>) -> X
         "sql.fix.user",
         &[("schemaContext", &context), ("sql", &sql), ("error", &error)],
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     let (reason, fixed) = parse_fix(&raw);
@@ -1331,6 +1338,7 @@ pub async fn rewrite(State(state): State<AppState>, Json(req): Json<AiRequest>) 
         "sql.rewrite.user",
         &[("goal", &goal), ("targetSections", ""), ("sql", &sql)],
         false,
+        config::TaskKind::Sql,
     )
     .await?;
     Ok(Json(json!({ "success": true, "content": extract_sql(&raw) })))
@@ -1346,7 +1354,7 @@ pub async fn enhance_prompt(Json(req): Json<AiRequest>) -> XResult<Json<Value>> 
         return Err(XError::bad_request("请先输入提示词"));
     }
     let system = enhance_system(req.lang.as_deref());
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), config::TaskKind::Quick)?;
     config::audit("prompt.enhance", &text);
     let messages = vec![Msg {
         role: "user".to_string(),
@@ -1453,6 +1461,7 @@ pub async fn plan(State(state): State<AppState>, Json(req): Json<AiRequest>) -> 
         "command.parse.user",
         &[("context", &context), ("tables", &tables), ("command", &command)],
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     Ok(Json(json!({ "success": true, "content": extract_json(&raw) })))
@@ -1523,7 +1532,7 @@ pub async fn diagnose(State(state): State<AppState>, Json(req): Json<AiRequest>)
          ### 执行计划（可能为空）\n{plan}"
     );
     let (content, usage) =
-        ask_inline_with_usage(&state, &req, "你是一名资深数据库性能诊断专家。", user, true).await?;
+        ask_inline_with_usage(&state, &req, "你是一名资深数据库性能诊断专家。", user, true, config::TaskKind::Sql).await?;
     Ok(Json(
         json!({ "success": true, "content": content, "usage": usage }),
     ))
@@ -1540,7 +1549,7 @@ pub async fn translate(State(state): State<AppState>, Json(req): Json<AiRequest>
     let user = format!(
         "把下面 SQL 翻译成 {target} 方言，语义保持完全一致。只输出 SQL，不解释。\n```sql\n{sql}\n```"
     );
-    let content = ask_inline(&state, &req, "你是跨数据库方言 SQL 翻译专家。", user, false).await?;
+    let content = ask_inline(&state, &req, "你是跨数据库方言 SQL 翻译专家。", user, false, config::TaskKind::Quick).await?;
     Ok(Json(json!({
         "success": true,
         "content": extract_sql(&content),
@@ -1566,6 +1575,7 @@ pub async fn datadict(State(state): State<AppState>, Json(req): Json<AiRequest>)
         "你是数据治理工程师，把库表结构写成业务能看懂的字典。",
         user,
         false,
+        config::TaskKind::Quick,
     )
     .await?;
     Ok(Json(json!({
@@ -1592,6 +1602,7 @@ pub async fn generate_ddl(State(state): State<AppState>, Json(req): Json<AiReque
         "你是资深数据库架构师，擅长按业务需求设计表结构。",
         user,
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     Ok(Json(json!({ "success": true, "content": extract_sql(&content) })))
@@ -1614,6 +1625,7 @@ pub async fn filter(State(state): State<AppState>, Json(req): Json<AiRequest>) -
         "你是资深数据库工程师，只输出 SQL 条件表达式。",
         user,
         true,
+        config::TaskKind::Sql,
     )
     .await?;
     let condition = content

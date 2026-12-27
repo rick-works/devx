@@ -13,7 +13,7 @@
     </button>
     <template #dropdown>
       <div class="mp-wrap">
-        <!-- 左侧：当前（或悬停）模型详情 + 思考强度 / 上下文 -->
+        <!-- 左侧：已选模型详情 + 思考强度 / 上下文（自动选择时不显示，自动模式没有可调的模型参数） -->
         <div v-if="activeModel" class="mp-detail">
           <div class="mp-head">
             <div class="mp-name">{{ activeModel.name || activeModel.model }}</div>
@@ -92,6 +92,7 @@
               type="button"
               class="mp-item"
               :class="{ active: !modelValue || modelValue === 'auto' }"
+              :title="$t('ai.modelAutoTip')"
               @click="choose('auto')"
               @mouseenter="hoverId = ''"
             >
@@ -175,17 +176,17 @@ const currentLabel = computed(() => {
   return (m && (m.name || m.model)) || 'Auto'
 })
 
+const isAutoSelected = computed(() => !props.modelValue || props.modelValue === 'auto')
+
 const activeModel = computed(() => {
+  // 自动选择时不展示任何模型的参数设置卡片（按任务类型自动挑，没有固定模型可调）
+  if (isAutoSelected.value) return null
   const list = Array.isArray(props.models) ? props.models : []
   if (hoverId.value) {
     const hovered = list.find(m => m.id === hoverId.value)
     if (hovered) return hovered
   }
-  if (props.modelValue && props.modelValue !== 'auto') {
-    const selected = list.find(m => m.id === props.modelValue)
-    if (selected) return selected
-  }
-  return list[0] || null
+  return list.find(m => m.id === props.modelValue) || null
 })
 
 const syncDraft = () => {

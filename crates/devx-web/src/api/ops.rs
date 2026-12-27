@@ -1575,7 +1575,7 @@ fn request_step_repair(
     step: &OpsStep,
     attempts: &[StepAttempt],
 ) -> std::result::Result<OpsStepDraft, String> {
-    let model = config::resolve(None).map_err(|e| e.message)?;
+    let model = config::resolve_for(None, config::TaskKind::Agent).map_err(|e| e.message)?;
     let system = repair_system_prompt(is_windows_os(&host.os));
     let user = repair_user_prompt(host, run, step, attempts);
     let messages = vec![config::Msg {
@@ -1844,7 +1844,7 @@ async fn create_plan(
         is_windows_os(&host.os),
     ));
     let user = plan_user_prompt(&host, &goal, english);
-    let model = config::resolve(req.model_id.as_deref())?;
+    let model = config::resolve_for(req.model_id.as_deref(), config::TaskKind::Agent)?;
     let messages = vec![config::Msg {
         role: "user".to_string(),
         content: user,
@@ -1954,7 +1954,7 @@ async fn create_plan_stream(
                 return;
             }
         };
-        let model = match config::resolve(model_id.as_deref()) {
+        let model = match config::resolve_for(model_id.as_deref(), config::TaskKind::Agent) {
             Ok(m) => m,
             Err(err) => {
                 emit_event(json!({ "t": "error", "message": err.message }));
@@ -2287,7 +2287,7 @@ async fn ask_host(
                 return;
             }
         };
-        let model = match config::resolve(model_id.as_deref()) {
+        let model = match config::resolve_for(model_id.as_deref(), config::TaskKind::Chat) {
             Ok(m) => m,
             Err(err) => {
                 emit_event(json!({ "t": "error", "message": err.message }));

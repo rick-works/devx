@@ -945,6 +945,7 @@ export default {
   'ai.kbChunks': '{n} chunk(s)',
   'ai.pickModel': 'Pick a model',
   'ai.modelAuto': 'Auto (pick one for me)',
+  'ai.modelAutoTip': 'Pick the best model by task type (strong models for SQL/agent work, fast models for light tasks like translation or rewriting)',
   'ai.voiceStop': 'Stop voice input',
   'ai.voiceStart': 'Voice input',
   'ai.tabChat': 'Free chat',

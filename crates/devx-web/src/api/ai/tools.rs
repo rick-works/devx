@@ -648,7 +648,7 @@ pub async fn insight(
     // 洞察的核心结论来自模型。以前未配置时降级成规则画像 —— 用户看到的是
     // 「没报错但只有统计表格」的半成品，还以为是分析完了；与其它 AI 技能一致，
     // 未配置就直接引导去设置。
-    if crate::api::ai::config::resolve(req.model_id.as_deref()).is_err() {
+    if crate::api::ai::config::resolve_for(req.model_id.as_deref(), crate::api::ai::config::TaskKind::Analysis).is_err() {
         return Err(XError::bad_request("请先在「设置」中启用并配置 AI 服务"));
     }
     let dialect = Dialect::new(require_record(&state, &conn).await?.kind());
@@ -706,7 +706,7 @@ pub async fn insight(
     let question = req.ask_text();
     let mut content = String::new();
     let mut last_usage: Option<crate::api::ai::config::TokenUsage> = None;
-    if let Ok(model) = crate::api::ai::config::resolve(req.model_id.as_deref()) {
+    if let Ok(model) = crate::api::ai::config::resolve_for(req.model_id.as_deref(), crate::api::ai::config::TaskKind::Analysis) {
         let system = "你是数据分析师。根据表数据画像用中文分点给出：分布特征、\
                       质量问题（空值/重复/异常极值）、值得进一步排查的点。不要编造画像里没有的信息。";
         let user = format!(

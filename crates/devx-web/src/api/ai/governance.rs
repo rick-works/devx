@@ -953,7 +953,7 @@ pub async fn quality_rules(
 
     let mut ai_used = false;
     let mut ai_error: Option<String> = None;
-    if let Ok(model) = crate::api::ai::config::resolve(req.model_id.as_deref()) {
+    if let Ok(model) = crate::api::ai::config::resolve_for(req.model_id.as_deref(), crate::api::ai::config::TaskKind::Sql) {
         let schema = columns
             .iter()
             .map(|column| {

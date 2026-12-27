@@ -1075,7 +1075,7 @@ async fn run_core(
     // 预算闸门：降级时连「表清单预探」都省掉 —— 那也是一次元数据往返，
     // 而超预算时最该省的就是上下文
     let downgraded = crate::api::ai::chat::gate_budget()?;
-    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded)?;
+    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded, config::TaskKind::Agent)?;
     let max_rounds = req.max_rounds.unwrap_or(DEFAULT_ROUNDS).clamp(1, MAX_ROUNDS);
 
     // 聚焦表：用户在底栏勾的表就是「本次只看这几张」，一个都不空
@@ -1431,7 +1431,7 @@ async fn resume_core(
     let dialect = Dialect::new(kind);
     let protocol = kind.protocol();
     let max_rounds = req.max_rounds.unwrap_or(DEFAULT_ROUNDS).clamp(1, MAX_ROUNDS);
-    let model = config::resolve_with_budget(req.model_id.as_deref(), false)?;
+    let model = config::resolve_with_budget(req.model_id.as_deref(), false, config::TaskKind::Agent)?;
     let window = budget::window_for_model(&model);
     let context_limit = (window * 70 / 100).max(2048);
 

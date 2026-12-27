@@ -439,19 +439,154 @@ fn is_local_host(host: &str) -> bool {
     }
 }
 
-/// 选模型：给了 modelId 就用它，否则挑第一个可用的。
+/// 自动选模型时按任务类型挑选（仅在 `modelId` 为空 / `auto` 时生效）。
+///
+/// 不联网、不额外调模型，纯规则打分：轻量任务优先快模型（flash/mini 之类），
+/// SQL / 智能体 / 数据分析偏向推理强的模型与更大的上下文；同分按配置顺序取先配的。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TaskKind {
+    /// 轻量文本处理：翻译、改写、增强提示词、记忆抽取、数据字典等
+    Quick,
+    /// SQL 生成 / 解释 / 优化 / 修复 / 校验
+    Sql,
+    /// 智能体 / 计划 / 巡检 / 运维执行：多步工具调用，最吃推理与上下文
+    Agent,
+    /// 普通问答 / 对话 / 运维助手
+    Chat,
+    /// 数据分析 / 长上下文整理（问数、洞察、压缩摘要）
+    Analysis,
+}
+
+/// 快模型关键词（优先给 Quick，不优先给重任务）。
+const FAST_MODEL_HINTS: &[&str] = &[
+    "flash", "mini", "lite", "nano", "small", "tiny", "haiku", "turbo", "instant", "speed", "fast",
+    "light", "air", "7b", "8b", "9b", "14b", "32b",
+];
+
+/// 推理型模型关键词（比普通强模型更吃重、也更能扛多步工具调用）。
+const REASONING_MODEL_HINTS: &[&str] = &[
+    "reasoner", "reasoning", "thinking", "think", "qwq", "r1", "r2", "o1", "o3", "o4",
+];
+
+/// 强模型关键词。
+const STRONG_MODEL_HINTS: &[&str] = &[
+    "pro", "max", "ultra", "opus", "sonnet", "claude", "gpt-5", "gpt-4", "gemini", "deepseek",
+    "kimi", "glm", "qwen3", "qwen-max", "qwen-plus",
+];
+
+fn contains_any(text: &str, hints: &[&str]) -> bool {
+    hints.iter().any(|hint| text.contains(hint))
+}
+
+/// 单个模型在某个任务类型下的得分（越高越优先）。
+fn auto_score(model: &ModelEntry, task: TaskKind) -> i64 {
+    let label = format!("{} {} {}", model.name, model.model, model.id).to_ascii_lowercase();
+    let reasoning = contains_any(&label, REASONING_MODEL_HINTS);
+    // "gpt-4o-mini" / "qwen3.8-flash" 这类带快标记的模型按快模型算（除非本身是推理型）
+    let fast = !reasoning && contains_any(&label, FAST_MODEL_HINTS);
+    let strong = reasoning || contains_any(&label, STRONG_MODEL_HINTS);
+    let ctx_bonus = if model.context_size_kb >= 1000 {
+        30
+    } else if model.context_size_kb >= 600 {
+        15
+    } else {
+        0
+    };
+    match task {
+        TaskKind::Quick => {
+            let mut score = 50;
+            if fast {
+                score += 45;
+            }
+            if strong {
+                score += 5;
+            }
+            if reasoning {
+                score -= 25;
+            }
+            score - ctx_bonus / 5
+        }
+        TaskKind::Sql => {
+            let mut score = 40;
+            if strong {
+                score += 40;
+            }
+            if reasoning {
+                score += 20;
+            }
+            if fast {
+                score -= 35;
+            }
+            score + ctx_bonus * 2 / 3
+        }
+        TaskKind::Agent => {
+            let mut score = 40;
+            if strong {
+                score += 50;
+            }
+            if reasoning {
+                score += 25;
+            }
+            if fast {
+                score -= 45;
+            }
+            score + ctx_bonus
+        }
+        TaskKind::Chat => {
+            let mut score = 40;
+            if strong {
+                score += 25;
+            }
+            if reasoning {
+                score += 5;
+            }
+            if fast {
+                score -= 15;
+            }
+            score + ctx_bonus * 2 / 3
+        }
+        TaskKind::Analysis => {
+            let mut score = 40;
+            if strong {
+                score += 30;
+            }
+            if reasoning {
+                score += 10;
+            }
+            if fast {
+                score -= 25;
+            }
+            score + ctx_bonus * 3 / 2
+        }
+    }
+}
+
+/// 按任务类型从可用模型里挑一个（同分取配置顺序靠前的）。
+fn pick_auto_model(models: &[ModelEntry], task: TaskKind) -> Option<&ModelEntry> {
+    let mut best: Option<(&ModelEntry, i64)> = None;
+    for model in models.iter().filter(|model| usable(model).is_some()) {
+        let score = auto_score(model, task);
+        if best.map_or(true, |(_, top)| score > top) {
+            best = Some((model, score));
+        }
+    }
+    best.map(|(model, _)| model)
+}
+
+/// 选模型：给了 modelId 就用它，否则按任务类型自动挑（见 [`TaskKind`]）。
 pub fn resolve(model_id: Option<&str>) -> XResult<ModelEntry> {
+    resolve_for(model_id, TaskKind::Chat)
+}
+
+/// 同 [`resolve`]，但 `auto` / 空时按 `task` 的任务类型智能挑模型。
+pub fn resolve_for(model_id: Option<&str>, task: TaskKind) -> XResult<ModelEntry> {
     let settings = load();
     if !settings.enabled {
         return Err(XError::bad_request("请先在「设置」中启用并配置 AI 服务"));
     }
     let wanted = model_id.unwrap_or("").trim();
     let model = if wanted.is_empty() || wanted == "auto" {
-        settings
-            .models
-            .iter()
-            .find(|model| usable(model).is_some())
-            .cloned()
+        pick_auto_model(&settings.models, task).cloned()
     } else {
         settings
             .models
@@ -1438,16 +1573,20 @@ pub fn budget_gate() -> BudgetGate {
 ///
 /// 为什么不直接返回错误：`cheapModel` 是用户手填的 id，删掉那个模型之后
 /// 整个 AI 会突然不可用 —— 宁可退回 auto，也不让一个配置残渣造成全站故障。
-pub fn resolve_with_budget(wanted: Option<&str>, downgraded: bool) -> XResult<ModelEntry> {
+pub fn resolve_with_budget(
+    wanted: Option<&str>,
+    downgraded: bool,
+    task: TaskKind,
+) -> XResult<ModelEntry> {
     if downgraded {
         if let Some(cheap) = budget_info().cheap_model {
             if let Ok(model) = resolve(Some(&cheap)) {
                 return Ok(model);
             }
         }
-        return resolve(None);
+        return resolve_for(None, task);
     }
-    resolve(wanted)
+    resolve_for(wanted, task)
 }
 
 /// 预算超限的拒绝文案（前端会原样展示，所以写清楚「去哪儿改」）。
@@ -1549,6 +1688,61 @@ mod tests {
         for (raw, expected) in [(0, 300), (128, 300), (300, 300), (450, 300), (451, 600), (600, 600), (800, 600), (801, 1000), (1000, 1000), (2000, 1000)] {
             assert_eq!(normalize_context_size_kb(raw), expected, "{raw}");
         }
+    }
+
+    fn test_model(id: &str, name: &str, model: &str, kb: u64) -> ModelEntry {
+        ModelEntry {
+            id: id.to_string(),
+            name: name.to_string(),
+            base_url: "https://example.test/v1".to_string(),
+            api_key: "sk-test".to_string(),
+            model: model.to_string(),
+            max_tokens: 0,
+            embedding: false,
+            temperature: 0.2,
+            reasoning_effort: "high".to_string(),
+            context_size_kb: kb,
+        }
+    }
+
+    #[test]
+    fn auto_pick_uses_task_kind_and_falls_back_in_order() {
+        let models = vec![
+            test_model("m1", "DeepSeek", "deepseek-chat", 300),
+            test_model("m2", "qwen-flash", "qwen3.8-flash", 300),
+            test_model("m3", "kimi", "kimi-k3", 1000),
+        ];
+        // 轻量任务（翻译 / 增强提示词 / 记忆抽取）优先快模型
+        assert_eq!(
+            pick_auto_model(&models, TaskKind::Quick).map(|m| m.id.as_str()),
+            Some("m2")
+        );
+        // 重任务（智能体 / SQL / 数据分析）优先强模型，且上下文更大的优先
+        for task in [TaskKind::Agent, TaskKind::Sql, TaskKind::Analysis, TaskKind::Chat] {
+            assert_eq!(
+                pick_auto_model(&models, task).map(|m| m.id.as_str()),
+                Some("m3"),
+                "{task:?}"
+            );
+        }
+        // 同分按配置顺序取先配的
+        let same = vec![
+            test_model("a", "DeepSeek", "deepseek-chat", 300),
+            test_model("b", "kimi", "kimi-k3", 300),
+        ];
+        assert_eq!(
+            pick_auto_model(&same, TaskKind::Agent).map(|m| m.id.as_str()),
+            Some("a")
+        );
+        // 不可用的模型（缺地址 / 模型名）不参与挑选
+        let mut broken = test_model("bad", "kimi", "kimi-k3", 1000);
+        broken.base_url.clear();
+        let list = vec![broken, test_model("ok", "qwen-flash", "qwen3.8-flash", 300)];
+        assert_eq!(
+            pick_auto_model(&list, TaskKind::Agent).map(|m| m.id.as_str()),
+            Some("ok")
+        );
+        assert!(pick_auto_model(&[], TaskKind::Quick).is_none());
     }
 
     #[test]

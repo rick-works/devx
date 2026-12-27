@@ -1179,7 +1179,7 @@ async fn run_ask(state: AppState, req: AskReq, tracer: Tracer) -> XResult<Value>
         None,
     );
     let downgraded = crate::api::ai::chat::gate_budget()?;
-    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded)?;
+    let model = config::resolve_with_budget(req.model_id.as_deref(), downgraded, config::TaskKind::Analysis)?;
     // 结论阶段复用同一个模型（克隆一份，原值要 move 进下面的 blocking 闭包）
     let narrate_model = model.clone();
     let mut messages: Vec<Msg> = bound_history(&req.history, 4, 3000, 1500);

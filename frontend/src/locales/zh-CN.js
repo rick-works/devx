@@ -960,6 +960,7 @@ export default {
   'ai.kbChunks': '{n} 块',
   'ai.pickModel': '选择模型',
   'ai.modelAuto': 'Auto（自动选择）',
+  'ai.modelAutoTip': '按任务类型自动选择最合适的模型（SQL/智能体用强模型，翻译/改写等轻任务用快模型）',
   'ai.voiceStop': '停止语音输入',
   'ai.voiceStart': '语音输入',
   'ai.tabChat': '自由对话',

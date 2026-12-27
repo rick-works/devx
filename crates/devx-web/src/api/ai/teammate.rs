@@ -681,7 +681,7 @@ pub async fn memory_extract(state: &AppState, req: &crate::api::ai::AiRequest, u
          之类指代（下一个人看不到原话）；没有就给空数组。只输出 JSON：{{\"facts\":[\"...\"]}}\n\n{user_text}"
     );
     let system = "你是数据库团队的记录员，只输出 JSON。";
-    let Ok(model) = crate::api::ai::config::resolve(req.model_id.as_deref()) else {
+    let Ok(model) = crate::api::ai::config::resolve_for(req.model_id.as_deref(), crate::api::ai::config::TaskKind::Quick) else {
         return;
     };
     let messages = vec![crate::api::ai::config::Msg {
@@ -1646,7 +1646,7 @@ async fn patrol_rules(state: &AppState, conn: &str, database: &str) -> XResult<(
 
 /// 自定义任务：把 prompt 当问题问一次（带表结构 + 记忆）。
 async fn ask_task(state: &AppState, task: &AiTaskRow) -> XResult<(String, Value)> {
-    use crate::api::ai::config::{chat_with_usage, resolve, Msg};
+    use crate::api::ai::config::{chat_with_usage, Msg};
     use crate::api::ai::{system_with_context, AiRequest};
 
     let req = AiRequest {
@@ -1655,7 +1655,7 @@ async fn ask_task(state: &AppState, task: &AiTaskRow) -> XResult<(String, Value)
         prompt: Some(task.prompt.clone()),
         ..AiRequest::default()
     };
-    let model = resolve(req.model_id.as_deref())?;
+    let model = crate::api::ai::config::resolve_for(req.model_id.as_deref(), crate::api::ai::config::TaskKind::Chat)?;
     let base = "你是值班的数据库同事。根据当前库的真实结构回答问题，结论要能直接执行或直接判断；\
                 没数据支撑就说不确定，不要编。";
     let system = system_with_context(state, &req, base).await;
