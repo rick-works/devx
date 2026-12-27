@@ -82,6 +82,8 @@ defineProps({ title: String, tip: String, cols: { type: Number, default: 3 } })
 .action-card.query:hover { border-color: #f59e0b; }
 
 .ac-ic { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; }
+/* Element Plus 图标组件只是裸 <svg viewBox>，没有 intrinsic 宽高：WebKit 下在 flex 容器里会缩成 0（mac 上图标整块空白），显式定死尺寸 */
+.ac-ic > svg { width: 24px; height: 24px; display: block; }
 .action-card.host .ac-ic { color: #4f8cff; background: rgba(79, 140, 255, .14); }
 .action-card.db .ac-ic   { color: #34d399; background: rgba(52, 211, 153, .14); }
 .action-card.ai .ac-ic   { color: #a78bfa; background: rgba(139, 92, 246, .14); }

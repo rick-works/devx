@@ -62,6 +62,9 @@ pub struct RdpOptions {
     pub remote_cred_guard: bool,
     /// 远程体验档位：`quality` | `balanced` | `speed`。
     pub experience: String,
+    /// 应用内 Web 桌面使用 32 位无损位图且不启用远程桌面编解码（旧系统或画面异常时打开）。
+    /// 仅应用内 Web 桌面读取；mstsc 不消费该字段，但随其它 RDP 选项一起持久化。
+    pub web_legacy_graphics: bool,
 }
 
 impl Default for RdpOptions {
@@ -86,6 +89,7 @@ impl Default for RdpOptions {
             restricted_admin: false,
             remote_cred_guard: false,
             experience: "balanced".into(),
+            web_legacy_graphics: false,
         }
     }
 }
@@ -165,11 +169,12 @@ fn proxy_spec(host: &OpsHostSecret) -> Option<Result<tunnel::ProxySpec, DevXErro
     }))
 }
 
-/// 解析 RDP 目标；若配置了代理（SSH / SOCKS5 / HTTP），则建立本地端口转发。
-pub fn resolve_endpoint(host: &OpsHostSecret) -> Result<RdpEndpoint, DevXError> {
+/// 解析到目标机任意端口的 TCP 端点；若配置了代理（SSH / SOCKS5 / HTTP），则建立本地端口转发。
+/// WinRM（RDP 主机的远程命令）与 RDP 探测共用同一套跳板隧道。
+pub fn resolve_tcp_endpoint(host: &OpsHostSecret, target_port: u16) -> Result<RdpEndpoint, DevXError> {
     if let Some(spec) = proxy_spec(host) {
         let spec = spec?;
-        let local_port = tunnel::tcp_proxy_tunnel_for(&spec, &host.host, host.port)?;
+        let local_port = tunnel::tcp_proxy_tunnel_for(&spec, &host.host, target_port)?;
         return Ok(RdpEndpoint {
             host: "127.0.0.1".into(),
             port: local_port,
@@ -179,10 +184,15 @@ pub fn resolve_endpoint(host: &OpsHostSecret) -> Result<RdpEndpoint, DevXError> 
     }
     Ok(RdpEndpoint {
         host: host.host.clone(),
-        port: host.port,
+        port: target_port,
         via_jump: false,
         jump_desc: String::new(),
     })
+}
+
+/// 解析 RDP 目标；若配置了代理（SSH / SOCKS5 / HTTP），则建立本地端口转发。
+pub fn resolve_endpoint(host: &OpsHostSecret) -> Result<RdpEndpoint, DevXError> {
+    resolve_tcp_endpoint(host, host.port)
 }
 
 /// 探测结果。

@@ -401,6 +401,15 @@ pub struct OpsFileEntry {
     pub size: u64,
     /// 修改时间（Unix 秒；0 表示未知）。
     pub modified: u64,
+    /// Windows 盘符条目：卷标（无卷标或非盘符条目为 `None`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume_label: Option<String>,
+    /// Windows 盘符条目：驱动器类型（2 可移动/3 本地/4 网络/5 光驱）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive_type: Option<u8>,
+    /// Windows 盘符条目：可用空间（字节）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free_space: Option<u64>,
 }
 
 /// 目录列表响应：规范化后的当前路径、上级路径（无上级时为 `null`）与条目。
@@ -1977,13 +1986,27 @@ fn encode_powershell(script: &str) -> String {
 /// 用 `-EncodedCommand` 而不是拼接引号：脚本里可能带中文、单双引号与换行，编码后
 /// 不依赖远端默认 shell 的转义规则；统一把输出编码设成 UTF-8，避免中文乱码。
 fn powershell_command(script: &str) -> String {
-    let full = format!(
-        "$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8;\n{script}"
-    );
     format!(
         "powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand {}",
-        encode_powershell(&full)
+        encode_powershell(&powershell_script(script))
     )
+}
+
+/// PowerShell 脚本文本（UTF-8 包装 + 业务脚本），SSH 编码进命令行、WinRM 经 stdin 传输共用。
+fn powershell_script(script: &str) -> String {
+    format!(
+        "$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;$OutputEncoding=[Text.Encoding]::UTF8;\n{script}"
+    )
+}
+
+/// Windows 路径（SSH 与 WinRM 共用）的一整条 PowerShell 命令行。
+pub(crate) fn windows_shell_command(command: &str) -> String {
+    powershell_command(&windows_exec_script(command))
+}
+
+/// Windows 路径的 PowerShell 脚本文本（WinRM 走 stdin 传 Base64 脚本，避开 WinRS 命令行长度上限）。
+pub(crate) fn windows_powershell_script(command: &str) -> String {
+    powershell_script(&windows_exec_script(command))
 }
 
 /// 用户命令的 PowerShell 包装：合并 stdout/stderr/错误流、保留非零退出码。
@@ -2235,6 +2258,10 @@ fn exec_on_host_with(
     }
     let timeout = timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS).clamp(1_000, MAX_TIMEOUT_MS);
     let started = Instant::now();
+    // RDP 桌面主机（Windows，端口非 22）没有 SSH：改走 WinRM（复用已保存的 Windows 账号密码）
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm::exec(host, command, timeout);
+    }
     let session = open_session(host)?;
     session.set_timeout(timeout.min(u32::MAX as u64) as u32);
     let windows = is_windows_host(host);
@@ -2242,8 +2269,7 @@ fn exec_on_host_with(
         .channel_session()
         .map_err(|err| DevXError::new(ErrorCode::ConnConnectFailed, "无法打开 SSH 会话通道").with_detail(err.to_string()))?;
     let wrapped = if windows {
-        let script = windows_exec_script(command);
-        powershell_command(&script)
+        windows_shell_command(command)
     } else {
         shell_wrapped_command(command, terminal, cwd)
     };
@@ -2652,10 +2678,17 @@ pub fn complete_terminal(
     home: Option<&str>,
 ) -> Result<OpsCompletion> {
     let command = command.map(str::trim).unwrap_or("");
+    let dirs_only = matches!(command, "cd" | "pushd");
+    if crate::ops_rdp::is_rdp_host(host) {
+        if command.is_empty() {
+            return Ok(crate::ops_winrm_fs::complete_command(token));
+        }
+        let dirs_only = dirs_only || matches!(command.to_ascii_lowercase().as_str(), "set-location" | "sl" | "chdir");
+        return crate::ops_winrm_fs::complete_path(host, token, cwd, home, dirs_only);
+    }
     if command.is_empty() {
         return complete_commands(host, token);
     }
-    let dirs_only = matches!(command, "cd" | "pushd");
     complete_path(host, token, cwd, home, dirs_only)
 }
 
@@ -3046,6 +3079,17 @@ impl PtySession {
         let rows0 = rows.clamp(5, 200);
 
         std::thread::spawn(move || {
+            if crate::ops_rdp::is_rdp_host(&host_owned) {
+                run_winrm_pty_session(
+                    &host_owned,
+                    &ready_tx,
+                    &outs_thread,
+                    &alive_thread,
+                    &input_rx,
+                    &resize_rx,
+                );
+                return;
+            }
             let run = || -> Result<(ssh2::Session, ssh2::Channel)> {
                 let session = open_session(&host_owned)?;
                 let mut channel = session.channel_session().map_err(|err| {
@@ -3127,6 +3171,350 @@ impl PtySession {
             outputs,
             alive,
         })
+    }
+}
+
+/// RDP 主机交互会话线程：WinRM 行式 PowerShell REPL 的本地行编辑（回显 / 退格 / Ctrl+C /
+/// 方向键历史 / Tab 补全）+ 输出广播。行式 REPL 不依赖终端列宽，resize 消息直接忽略。
+fn run_winrm_pty_session(
+    host: &OpsHostSecret,
+    ready_tx: &std::sync::mpsc::SyncSender<Result<()>>,
+    outputs: &Arc<Mutex<Vec<std::sync::mpsc::Sender<Vec<u8>>>>>,
+    alive: &Arc<std::sync::atomic::AtomicBool>,
+    input_rx: &std::sync::mpsc::Receiver<Vec<u8>>,
+    resize_rx: &std::sync::mpsc::Receiver<(u32, u32)>,
+) {
+    use std::sync::atomic::Ordering;
+    let broadcast = |chunk: &[u8]| {
+        if chunk.is_empty() {
+            return;
+        }
+        let mut outs = outputs.lock().unwrap_or_else(|e| e.into_inner());
+        outs.retain(|tx| tx.send(chunk.to_vec()).is_ok());
+    };
+    let (mut term, mut cwd) = match crate::ops_winrm::WinRmTerminal::open(host) {
+        Ok(pair) => pair,
+        Err(err) => {
+            let _ = ready_tx.send(Err(err));
+            alive.store(false, Ordering::SeqCst);
+            return;
+        }
+    };
+    let _ = ready_tx.send(Ok(()));
+    // attach 是在 start 返回之后才注册输出通道的：等首个前端挂上再发首屏 banner，避免丢失
+    for _ in 0..200 {
+        if !outputs.lock().unwrap_or_else(|e| e.into_inner()).is_empty() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    broadcast(format!("Windows PowerShell（WinRM 行式会话）\r\nPS {cwd}> ").as_bytes());
+
+    let mut line: Vec<u8> = Vec::new();
+    let mut queue: Vec<u8> = Vec::new();
+    let mut skip_lf = false;
+    let mut esc: u8 = 0;
+    let mut history: Vec<String> = Vec::new();
+    let mut hist_pos: Option<usize> = None;
+
+    'outer: loop {
+        // 取出下一个输入字节（空闲时轮询输入与存活状态）
+        let byte = loop {
+            if !queue.is_empty() {
+                break queue.remove(0);
+            }
+            while resize_rx.try_recv().is_ok() {}
+            match input_rx.recv_timeout(Duration::from_millis(100)) {
+                Ok(data) => queue.extend_from_slice(&data),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                    if !alive.load(Ordering::SeqCst) {
+                        break 'outer;
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break 'outer,
+            }
+        };
+        // 转义序列（方向键 / F1-F12 等）：整段丢弃，只把上下方向键翻译成历史命令
+        if esc == 1 {
+            esc = if byte == b'[' { 2 } else if byte == b'O' { 3 } else { 0 };
+            continue;
+        }
+        if esc == 2 || esc == 3 {
+            if esc == 2 {
+                if (0x40..=0x7e).contains(&byte) {
+                    esc = 0;
+                    if byte == b'A' || byte == b'B' {
+                        let recalled: Option<String> = if byte == b'A' {
+                            if history.is_empty() {
+                                None
+                            } else {
+                                let next = match hist_pos {
+                                    None => history.len() - 1,
+                                    Some(0) => 0,
+                                    Some(i) => i - 1,
+                                };
+                                hist_pos = Some(next);
+                                Some(history[next].clone())
+                            }
+                        } else {
+                            match hist_pos {
+                                None => None,
+                                Some(i) if i + 1 < history.len() => {
+                                    hist_pos = Some(i + 1);
+                                    Some(history[i + 1].clone())
+                                }
+                                Some(_) => {
+                                    hist_pos = None;
+                                    Some(String::new())
+                                }
+                            }
+                        };
+                        if let Some(text) = recalled {
+                            for _ in 0..String::from_utf8_lossy(&line).chars().count() {
+                                broadcast(b"\x08 \x08");
+                            }
+                            line = text.into_bytes();
+                            broadcast(&line);
+                        }
+                    }
+                }
+            } else {
+                esc = 0;
+            }
+            continue;
+        }
+        match byte {
+            b'\r' => {
+                skip_lf = true;
+            }
+            b'\n' => {
+                if skip_lf {
+                    skip_lf = false;
+                    continue;
+                }
+            }
+            _ => {
+                skip_lf = false;
+                match byte {
+                    0x03 => {
+                        line.clear();
+                        hist_pos = None;
+                        broadcast(format!("^C\r\nPS {cwd}> ").as_bytes());
+                    }
+                    0x1b => esc = 1,
+                    0x7f | 0x08 => {
+                        if !line.is_empty() {
+                            let mut idx = line.len() - 1;
+                            while idx > 0 && (line[idx] & 0xC0) == 0x80 {
+                                idx -= 1;
+                            }
+                            let removed = String::from_utf8_lossy(&line[idx..]).chars().next();
+                            line.truncate(idx);
+                            match removed {
+                                Some(c) if c.is_ascii() => broadcast(b"\x08 \x08"),
+                                Some(_) => broadcast(b"\x08\x08  \x08\x08"),
+                                None => {}
+                            }
+                        }
+                    }
+                    b'\t' => {
+                        let current = String::from_utf8_lossy(&line).to_string();
+                        let word_start = current
+                            .rfind(|c: char| c.is_whitespace())
+                            .map(|i| i + current[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(0))
+                            .unwrap_or(0);
+                        let token = current[word_start..].to_string();
+                        if !token.is_empty() {
+                            if let Ok(comp) = crate::ops_winrm_fs::complete_path(
+                                host,
+                                &token,
+                                Some(&cwd),
+                                None,
+                                false,
+                            ) {
+                                if comp.candidates.len() == 1 {
+                                    let cand = &comp.candidates[0];
+                                    let suffix = if cand
+                                        .value
+                                        .to_ascii_lowercase()
+                                        .starts_with(&token.to_ascii_lowercase())
+                                    {
+                                        cand.value[token.len()..].to_string()
+                                    } else {
+                                        cand.value.clone()
+                                    };
+                                    let add = if cand.is_dir { suffix } else { format!("{suffix} ") };
+                                    line.extend_from_slice(add.as_bytes());
+                                    broadcast(add.as_bytes());
+                                } else if comp.candidates.len() > 1 {
+                                    broadcast(b"\r\n");
+                                    let list: Vec<String> =
+                                        comp.candidates.iter().map(|c| c.value.clone()).collect();
+                                    broadcast(list.join("    ").as_bytes());
+                                    broadcast(b"\r\n");
+                                    broadcast(format!("PS {cwd}> ").as_bytes());
+                                    broadcast(&line);
+                                }
+                            }
+                        }
+                    }
+                    0x00..=0x1f => {}
+                    _ => {
+                        line.push(byte);
+                        broadcast(&[byte]);
+                    }
+                }
+                continue;
+            }
+        }
+
+        // 回车：执行当前行
+        let raw = String::from_utf8_lossy(&line).to_string();
+        line.clear();
+        hist_pos = None;
+        broadcast(b"\r\n");
+        let trimmed = raw.trim().to_string();
+        if trimmed.is_empty() {
+            broadcast(format!("PS {cwd}> ").as_bytes());
+            continue;
+        }
+        if history.last().map(|h| h != &raw).unwrap_or(true) {
+            history.push(raw.clone());
+            if history.len() > 200 {
+                history.remove(0);
+            }
+        }
+        let lower = trimmed.to_ascii_lowercase();
+        if matches!(lower.as_str(), "cls" | "clear" | "clear-host") {
+            broadcast(b"\x1b[2J\x1b[H");
+            broadcast(format!("PS {cwd}> ").as_bytes());
+            continue;
+        }
+        if lower == "exit" {
+            broadcast("[会话已结束]\r\n".as_bytes());
+            break 'outer;
+        }
+        // 执行当前行；WinRM 长连接可能被服务端空闲断开（HTTP 连接被重置），
+        // 首次失败时自动重建 REPL 并重试同一条命令一次
+        let mut attempt = 0u8;
+        loop {
+            let mut ends_nl = true;
+            let mut pending_after: Vec<u8> = Vec::new();
+            let result = {
+                let mut on_output = |chunk: &[u8]| {
+                    if let Some(&last) = chunk.last() {
+                        ends_nl = last == b'\n';
+                    }
+                    broadcast(chunk);
+                };
+                let mut interrupted = || {
+                    let mut hit = false;
+                    while let Ok(data) = input_rx.try_recv() {
+                        for b in data {
+                            if b == 0x03 {
+                                hit = true;
+                            } else {
+                                pending_after.push(b);
+                            }
+                        }
+                    }
+                    hit
+                };
+                term.run_line(&trimmed, &mut on_output, &mut interrupted)
+            };
+            match result {
+                Ok(crate::ops_winrm::TermPrompt::Prompt(next_cwd)) => {
+                    cwd = next_cwd;
+                    if !ends_nl {
+                        broadcast(b"\r\n");
+                    }
+                    broadcast(format!("PS {cwd}> ").as_bytes());
+                    queue.extend(pending_after);
+                    break;
+                }
+                Ok(crate::ops_winrm::TermPrompt::Exited(code)) => {
+                    if !ends_nl {
+                        broadcast(b"\r\n");
+                    }
+                    broadcast(format!("[远端 PowerShell 会话已退出，退出码 {code}]\r\n").as_bytes());
+                    break 'outer;
+                }
+                Ok(crate::ops_winrm::TermPrompt::Interrupted) => {
+                    // WinRM 的 ctrl_c 信号会终止非交互 PowerShell 进程：自动重建 REPL 并恢复当前目录
+                    term.close();
+                    if !ends_nl {
+                        broadcast(b"\r\n");
+                    }
+                    broadcast(b"^C\r\n");
+                    match reopen_winrm_repl(host, &cwd) {
+                        Ok((next_term, next_cwd)) => {
+                            term = next_term;
+                            cwd = next_cwd;
+                            broadcast(format!("PS {cwd}> ").as_bytes());
+                            queue.extend(pending_after);
+                        }
+                        Err(msg) => {
+                            broadcast(
+                                format!("\x1b[31m[WinRM 错误] Ctrl+C 后重建会话失败：{msg}\x1b[0m\r\n")
+                                    .as_bytes(),
+                            );
+                            break 'outer;
+                        }
+                    }
+                    break;
+                }
+                Err(msg) => {
+                    if attempt == 0 {
+                        attempt += 1;
+                        term.close();
+                        if let Ok((next_term, next_cwd)) = reopen_winrm_repl(host, &cwd) {
+                            term = next_term;
+                            cwd = next_cwd;
+                            broadcast(
+                                "\x1b[33m[WinRM 连接已断开，已自动重连并重试命令]\x1b[0m\r\n"
+                                    .as_bytes(),
+                            );
+                            queue.extend(pending_after);
+                            continue;
+                        }
+                    }
+                    if !ends_nl {
+                        broadcast(b"\r\n");
+                    }
+                    broadcast(format!("\x1b[31m[WinRM 错误] {msg}\x1b[0m\r\nPS {cwd}> ").as_bytes());
+                    queue.extend(pending_after);
+                    break;
+                }
+            }
+        }
+    }
+    term.close();
+    alive.store(false, Ordering::SeqCst);
+    outputs.lock().unwrap_or_else(|e| e.into_inner()).clear();
+}
+
+/// 重建 WinRM 交互 REPL（Ctrl+C 终止远端 PowerShell 后），并尽量切回原工作目录。
+fn reopen_winrm_repl(
+    host: &OpsHostSecret,
+    cwd: &str,
+) -> std::result::Result<(crate::ops_winrm::WinRmTerminal, String), String> {
+    let (mut term, initial_cwd) =
+        crate::ops_winrm::WinRmTerminal::open(host).map_err(|e| e.message)?;
+    let target = cwd.trim();
+    if target.is_empty() {
+        return Ok((term, initial_cwd));
+    }
+    let cmd = format!("Set-Location -LiteralPath '{}'", target.replace('\'', "''"));
+    match term.run_line(&cmd, &mut |_| {}, &mut || false) {
+        Ok(crate::ops_winrm::TermPrompt::Prompt(new_cwd)) => Ok((term, new_cwd)),
+        Ok(_) => {
+            term.close();
+            Err("重建过程中远端会话再次退出".to_string())
+        }
+        Err(msg) => {
+            term.close();
+            Err(msg)
+        }
     }
 }
 
@@ -4017,7 +4405,7 @@ pub fn normalize_remote_path(raw: &str) -> String {
     }
 }
 
-fn is_windows_drive_root(path: &str) -> bool {
+pub(crate) fn is_windows_drive_root(path: &str) -> bool {
     let p = path.trim_end_matches('/');
     let b = p.as_bytes();
     (p.len() == 2 && b[0].is_ascii_alphabetic() && b[1] == b':')
@@ -4041,7 +4429,7 @@ pub fn parent_remote_path(path: &str) -> Option<String> {
     }
 }
 
-fn join_remote_path(dir: &str, name: &str) -> String {
+pub(crate) fn join_remote_path(dir: &str, name: &str) -> String {
     if dir == "/" {
         format!("/{name}")
     } else {
@@ -4080,6 +4468,7 @@ fn file_entry_from_stat(path: &str, stat: ssh2::FileStat) -> OpsFileEntry {
         is_dir: stat.is_dir(),
         size: stat.size.unwrap_or(0),
         modified: stat.mtime.unwrap_or(0),
+        ..Default::default()
     }
 }
 
@@ -4092,6 +4481,9 @@ fn transfer_limit_exceeded() -> DevXError {
 
 /// 列出远程目录（目录在前，其余按名称不区分大小写排序）。
 pub fn list_host_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::list_files(host, path);
+    }
     let raw = path.trim();
     let lookup = if raw.is_empty() { ".".to_string() } else { raw.replace('\\', "/") };
     let (_session, sftp) = open_sftp(host)?;
@@ -4125,6 +4517,7 @@ pub fn list_host_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> 
             is_dir: stat.is_dir(),
             size: stat.size.unwrap_or(0),
             modified: stat.mtime.unwrap_or(0),
+            ..Default::default()
         });
     }
     entries.sort_by(|a, b| {
@@ -4141,6 +4534,9 @@ pub fn list_host_files(host: &OpsHostSecret, path: &str) -> Result<OpsFileList> 
 
 /// 读取远程文件（受 [`OPS_FILE_TRANSFER_LIMIT`] 限制）。
 pub fn read_host_file(host: &OpsHostSecret, path: &str) -> Result<Vec<u8>> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::read_file(host, path);
+    }
     let target = normalize_remote_path(path);
     if target.is_empty() || target == "." {
         return Err(ops_err("文件路径不能为空"));
@@ -4183,6 +4579,9 @@ pub fn read_host_file(host: &OpsHostSecret, path: &str) -> Result<Vec<u8>> {
 
 /// 上传/覆盖远程文件（在线编辑或上传）。
 pub fn write_host_file(host: &OpsHostSecret, path: &str, data: &[u8]) -> Result<OpsFileEntry> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::write_file(host, path, data);
+    }
     let target = normalize_remote_path(path);
     if target.is_empty() || target == "." {
         return Err(ops_err("文件路径不能为空"));
@@ -4217,6 +4616,9 @@ pub fn write_host_file(host: &OpsHostSecret, path: &str, data: &[u8]) -> Result<
 
 /// 新建远程目录（单级；父目录需已存在）。
 pub fn make_host_dir(host: &OpsHostSecret, path: &str) -> Result<OpsFileEntry> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::make_dir(host, path);
+    }
     let target = normalize_remote_path(path);
     if target.is_empty() || target == "." || target == "/" || is_windows_drive_root(&target) {
         return Err(ops_err("目录路径不合法"));
@@ -4232,6 +4634,9 @@ pub fn make_host_dir(host: &OpsHostSecret, path: &str) -> Result<OpsFileEntry> {
 
 /// 重命名/移动远程文件或目录。
 pub fn rename_host_path(host: &OpsHostSecret, from: &str, to: &str) -> Result<OpsFileEntry> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::rename_path(host, from, to);
+    }
     let src = normalize_remote_path(from);
     let dst = normalize_remote_path(to);
     if src.is_empty() || src == "." || src == "/" || is_windows_drive_root(&src) {
@@ -4257,6 +4662,9 @@ pub fn rename_host_path(host: &OpsHostSecret, from: &str, to: &str) -> Result<Op
 
 /// 删除远程文件或空目录。
 pub fn delete_host_path(host: &OpsHostSecret, path: &str) -> Result<bool> {
+    if crate::ops_rdp::is_rdp_host(host) {
+        return crate::ops_winrm_fs::delete_path(host, path);
+    }
     let target = normalize_remote_path(path);
     if target.is_empty() || target == "." || target == "/" || is_windows_drive_root(&target) {
         return Err(ops_err("不能删除该路径"));

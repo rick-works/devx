@@ -30,6 +30,8 @@ mod mongo;
 pub mod ops;
 pub mod ops_metrics;
 pub mod ops_rdp;
+pub mod ops_winrm;
+pub mod ops_winrm_fs;
 pub mod paths;
 mod redis;
 mod safety;

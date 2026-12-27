@@ -133,7 +133,7 @@
                   <HostTypeIcon :os="h.os" />
                   <i
                     class="tab-conn-dot"
-                    :class="{ 'is-on': isRdpHost(h) ? hostTermStatus[h.id] === 'rdp' : hostTermStatus[h.id] === 'open' }"
+                    :class="{ 'is-on': hostTermStatus[h.id] === 'open' || hostTermStatus[h.id] === 'rdp' }"
                   ></i>
                   <span class="tab-name">{{ h.name }}</span>
                   <span class="tab-close" :title="$t('plat.ops.tabs.close')" @click.stop="closeHostTab(h.id)">
@@ -181,9 +181,8 @@
               </button>
             </WelcomeBoard>
           <OpsTermToolbar
-            v-if="!selectedIsRdp"
-            :hosts="toolbarHosts"
-            :selected-host-id="toolbarSelectedHostId"
+            :hosts="openHosts"
+            :selected-host-id="selectedHostId"
             :term-status="hostTermStatus"
             @run-pty="onToolbarRunPty"
           />
@@ -283,7 +282,8 @@ import ServerSidebar from './ServerSidebar.vue'
 import { t, locale } from '../../utils/i18n'
 import { errMsg } from '../../utils/errMsg'
 import { aiPanelWidth, clampAiPanelWidth, saveAiPanelWidth } from '../../utils/aiPanelWidth'
-import { addToolbarHistory, isRdpHost, opsToolbarPrefs } from '../../utils/opsToolbar'
+import { addToolbarHistory, opsToolbarPrefs } from '../../utils/opsToolbar'
+import { forgetRdpConn } from '../../utils/rdpConnState'
 import { listConnections, queryTrend } from '../../api'
 import {
   listOpsHosts, listOpsRuns, getOpsSettings, saveOpsSettings
@@ -305,8 +305,43 @@ const hosts = ref([])
 const runs = ref([])
 const connections = ref([])
 const queryTotal7d = ref(0)
-const selectedHostId = ref('')
-const openHostIds = ref([])
+
+// 已打开的主机标签页 / 当前选中：刷新/重启后不丢页签。
+// 1) 每次变化写 sessionStorage：普通刷新、前进后退直接沿用（每个浏览器标签页各自独立）；
+// 2) 同时记一份 localStorage：浏览器「重新启动即可更新」/重启可能清掉会话级 sessionStorage，
+//    启动时若会话存储里没有快照，就回退用本地这份（新开标签页也会沿用上次的页签）；
+// 3) 关闭标签页会同步写空快照（两份一起清），已关闭的页签不会复活；
+// 4) 空白新窗口（未恢复出页签也没动过页签）加载时只写会话存储，不拿空状态盖掉本地记忆。
+const HOST_TABS_KEY = 'devx_platform_host_tabs'
+const readHostTabSnapshot = (store) => {
+  try {
+    const raw = store?.getItem?.(HOST_TABS_KEY)
+    if (!raw) return null
+    const d = JSON.parse(raw)
+    const ids = Array.isArray(d?.ids)
+      ? Array.from(new Set(d.ids.filter((id) => typeof id === 'string' && id)))
+      : []
+    const selected = typeof d?.selected === 'string' ? d.selected : ''
+    return { ids, selected }
+  } catch {
+    return null
+  }
+}
+const hostTabSnapshot = readHostTabSnapshot(sessionStorage) || readHostTabSnapshot(localStorage)
+const selectedHostId = ref(hostTabSnapshot?.selected || '')
+const openHostIds = ref(hostTabSnapshot?.ids || [])
+// 列表首次成功加载前不写快照：加载失败把内存清空时，别把已保存的页签也冲掉
+let hostTabsSnapshotReady = false
+// 是否动过/恢复过页签：空白新窗口从首页开始，不拿空状态覆盖掉上次记住的页签
+let hostTabsTouched = !!(hostTabSnapshot && (hostTabSnapshot.ids.length || hostTabSnapshot.selected))
+const saveHostTabSnapshot = () => {
+  if (!hostTabsSnapshotReady) return
+  const raw = JSON.stringify({ ids: openHostIds.value, selected: selectedHostId.value })
+  try { sessionStorage.setItem(HOST_TABS_KEY, raw) } catch { /* 会话存储不可用就算了 */ }
+  if (!hostTabsTouched) return
+  try { localStorage.setItem(HOST_TABS_KEY, raw) } catch { /* 本地存储不可用就算了 */ }
+}
+watch([openHostIds, selectedHostId], saveHostTabSnapshot, { deep: true })
 // 每台主机的终端连接状态：'open' 时 tab 栏显示绿点，否则灰点（由 HostDetail 通过 term-status 上报）
 const hostTermStatus = reactive({})
 const sideHidden = ref(false)
@@ -418,19 +453,15 @@ const opsMenuRun = (id) => {
 }
 
 const selectedHost = computed(() => hosts.value.find((h) => h.id === selectedHostId.value) || null)
-// RDP 主机用 HostDetail 自带的 RDP 底部工具栏，不显示 SSH 终端工具栏
-const selectedIsRdp = computed(() => isRdpHost(selectedHost.value))
 const openHosts = computed(() =>
   openHostIds.value.map((id) => hosts.value.find((h) => h.id === id)).filter(Boolean))
-// RDP 主机没有 SSH 终端，底部批量命令工具栏只面向 SSH 主机
-const toolbarHosts = computed(() => openHosts.value.filter((h) => !isRdpHost(h)))
-const toolbarSelectedHostId = computed(() =>
-  isRdpHost(selectedHost.value) ? '' : selectedHostId.value)
+// RDP 主机经 WinRM 也支持交互式终端与文件管理，底部批量命令工具栏与 SSH 主机一致开放
 const showSidebar = computed(() => active.value === 'home' || active.value === 'ops')
 
 const loadHosts = async (silent = false) => {
   try {
     hosts.value = (await listOpsHosts()) || []
+    hostTabsSnapshotReady = true
     const ids = new Set(hosts.value.map((h) => h.id))
     openHostIds.value = openHostIds.value.filter((id) => ids.has(id))
     if (selectedHostId.value && !ids.has(selectedHostId.value)) {
@@ -507,6 +538,7 @@ const startSideResize = (e) => {
 
 const openHostTab = (id) => {
   if (!id) return
+  hostTabsTouched = true
   if (!openHostIds.value.includes(id)) openHostIds.value.push(id)
   selectedHostId.value = id
 }
@@ -521,7 +553,9 @@ const ensureActiveHost = () => {
 const closeHostTab = (id) => {
   const idx = openHostIds.value.indexOf(id)
   if (idx === -1) return
+  hostTabsTouched = true
   delete hostTermStatus[id]
+  forgetRdpConn(id)
   openHostIds.value.splice(idx, 1)
   if (selectedHostId.value === id) {
     selectedHostId.value = openHostIds.value[idx] || openHostIds.value[idx - 1] || ''
@@ -578,6 +612,7 @@ const hostTabCtxClose = (mode) => {
   const ids = openHostIds.value.slice()
   const idx = ids.indexOf(targetId)
   if (idx === -1) return
+  hostTabsTouched = true
   if (mode === 'self') { closeHostTab(targetId); return }
   let keep = ids
   if (mode === 'others') keep = ids.filter((id) => id === targetId)
@@ -585,7 +620,7 @@ const hostTabCtxClose = (mode) => {
   else if (mode === 'right') keep = ids.slice(0, idx + 1)
   else if (mode === 'all') keep = []
   const keepSet = new Set(keep)
-  for (const id of ids) if (!keepSet.has(id)) delete hostTermStatus[id]
+  for (const id of ids) if (!keepSet.has(id)) { delete hostTermStatus[id]; forgetRdpConn(id) }
   openHostIds.value = keep
   if (!keep.includes(selectedHostId.value)) {
     selectedHostId.value = keep.includes(targetId) ? targetId : (keep[0] || '')
@@ -709,8 +744,11 @@ const onTreeChanged = async () => {
 }
 
 const onHostDeleted = async (id) => {
+  forgetRdpConn(id)
+  delete hostTermStatus[id]
   const idx = openHostIds.value.indexOf(id)
   if (idx !== -1) {
+    hostTabsTouched = true
     openHostIds.value.splice(idx, 1)
     if (selectedHostId.value === id) {
       selectedHostId.value = openHostIds.value[idx] || openHostIds.value[idx - 1] || ''

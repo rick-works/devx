@@ -24,7 +24,8 @@ export const defaultRdpOptions = () => ({
   keyboardHook: false,
   restrictedAdmin: false,
   remoteCredGuard: false,
-  experience: 'balanced'
+  experience: 'balanced',
+  webLegacyGraphics: false
 })
 
 export const RDP_EXPERIENCES = ['quality', 'balanced', 'speed']

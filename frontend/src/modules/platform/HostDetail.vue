@@ -1,10 +1,36 @@
 <template>
-  <!-- Windows RDP 桌面连接：独立面板，不触发任何 SSH PTY / 运维指标接口 -->
-  <section v-if="isRdp" class="host-detail rdp-view">
+  <section ref="rootEl" class="host-detail">
+    <div class="host-tabs">
+      <button
+        v-for="item in tabs"
+        :key="item.id"
+        class="host-tab"
+        :class="{ active: tab === item.id }"
+        @click="switchTab(item.id)"
+      >
+        <el-icon v-if="item.id !== 'runs'"><component :is="item.icon" /></el-icon>
+        <AiMark v-else class="tab-ai-mark" />
+        <span>{{ $t(item.label) }}</span>
+      </button>
+      <button
+        v-if="tabFullscreenVisible"
+        type="button"
+        class="host-tab rdp-fullscreen-tab"
+        :class="{ 'is-on': tabFullscreenOn }"
+        :disabled="tabFullscreenDisabled"
+        :title="tabFullscreenOn ? $t('plat.ops.rdp.webExitFullscreen') : $t('plat.ops.rdp.webFullscreen')"
+        :aria-label="tabFullscreenOn ? $t('plat.ops.rdp.webExitFullscreen') : $t('plat.ops.rdp.webFullscreen')"
+        @click="toggleTabFullscreen"
+      >
+        <el-icon><FullScreen /></el-icon>
+      </button>
+    </div>
+
+    <!-- Windows RDP 桌面：仅 RDP 主机显示，作为页签与终端 / 文件 / 监控等并存 -->
+    <div v-if="isRdp && tab === 'rdp'" class="pane rdp-view rdp-pane">
     <div class="rdp-bar">
       <div class="rdp-bar-actions">
         <el-button
-          v-if="rdpMode !== 'web'"
           class="rdp-act"
           size="small"
           :class="{ 'is-active': rdpSettingsOpen }"
@@ -91,25 +117,26 @@
         </div>
       </div>
 
-      <!-- 显示与重定向设置（分三组：显示 / 重定向 / 体验与安全） -->
-      <div v-if="rdpSettingsOpen && rdpMode !== 'web'" class="rdp-card rdp-settings">
+      <!-- 显示与重定向设置（分三组：显示 / 重定向 / 体验与安全）；Web 模式只展示实际生效的项 -->
+      <div v-if="rdpSettingsOpen" class="rdp-card rdp-settings">
         <div class="rdp-card-head">
           <span>{{ $t('plat.ops.rdp.configTitle') }}</span>
           <el-button size="small" type="primary" :loading="rdpSaving" @click="saveRdpOptions">
             {{ $t('plat.ops.rdp.savePreset') }}
           </el-button>
         </div>
+        <div v-if="rdpMode === 'web'" class="rdp-set-hint">{{ $t('plat.ops.rdp.webSettingsHint') }}</div>
         <div class="rdp-set-groups">
           <div class="rdp-set-group">
             <div class="rdp-set-title">{{ $t('plat.ops.rdp.groupDisplay') }}</div>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpFullScreen') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.fullScreen')" />
               </span>
               <el-switch v-model="rdpOpts.fullScreen" @change="onFullScreenChange" />
             </label>
-            <template v-if="!rdpOpts.fullScreen">
+            <template v-if="rdpMode === 'web' || !rdpOpts.fullScreen">
               <label class="rdp-set-row">
                 <span class="rdp-set-label">
                   <span class="rdp-set-text">{{ $t('plat.host.rdpWidth') }}</span>
@@ -125,21 +152,28 @@
                 <el-input-number v-model="rdpOpts.height" :min="480" :max="4320" size="small" controls-position="right" />
               </label>
             </template>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpMultiMon') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.multiMon')" />
               </span>
               <el-switch v-model="rdpOpts.multiMon" @change="onMultiMonChange" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode === 'web'" class="rdp-set-row">
+              <span class="rdp-set-label">
+                <span class="rdp-set-text">{{ $t('plat.ops.rdp.webLegacyGraphics') }}</span>
+                <q-hint :text="$t('plat.ops.rdp.tip.webLegacyGraphics')" />
+              </span>
+              <el-switch v-model="rdpOpts.webLegacyGraphics" />
+            </label>
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.smartSizing') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.smartSizing')" />
               </span>
               <el-switch v-model="rdpOpts.smartSizing" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.dynamicResolution') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.dynamicResolution')" />
@@ -157,42 +191,42 @@
               </span>
               <el-switch v-model="rdpOpts.redirectClipboard" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.redirectMic') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.mic')" />
               </span>
               <el-switch v-model="rdpOpts.redirectMic" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpDrives') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.drives')" />
               </span>
               <el-switch v-model="rdpOpts.redirectDrives" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpPrinters') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.printers')" />
               </span>
               <el-switch v-model="rdpOpts.redirectPrinters" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpAudio') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.audio')" />
               </span>
               <el-switch v-model="rdpOpts.redirectAudio" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.redirectSmartcards') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.smartcards')" />
               </span>
               <el-switch v-model="rdpOpts.redirectSmartcards" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.redirectComports') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.comports')" />
@@ -203,7 +237,7 @@
 
           <div class="rdp-set-group">
             <div class="rdp-set-title">{{ $t('plat.ops.rdp.groupExperience') }}</div>
-            <div class="rdp-set-row is-block">
+            <div v-if="rdpMode !== 'web'" class="rdp-set-row is-block">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.experience') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.experience')" />
@@ -226,28 +260,28 @@
               </span>
               <el-switch v-model="rdpOpts.nla" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.keyboardHook') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.keyboardHook')" />
               </span>
               <el-switch v-model="rdpOpts.keyboardHook" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.host.rdpAdmin') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.adminSession')" />
               </span>
               <el-switch v-model="rdpOpts.adminSession" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.restrictedAdmin') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.restrictedAdmin')" />
               </span>
               <el-switch v-model="rdpOpts.restrictedAdmin" @change="onRestrictedAdminChange" />
             </label>
-            <label class="rdp-set-row">
+            <label v-if="rdpMode !== 'web'" class="rdp-set-row">
               <span class="rdp-set-label">
                 <span class="rdp-set-text">{{ $t('plat.ops.rdp.remoteCredGuard') }}</span>
                 <q-hint :text="$t('plat.ops.rdp.tip.remoteCredGuard')" />
@@ -260,7 +294,7 @@
     </div>
 
     <!-- 应用内 Web 远程桌面（IronRDP WASM） -->
-    <web-rdp-stage v-if="webRdpOpen" :key="host.id" :host="host" @close="closeWebRdp" @status="onWebRdpStatus" />
+    <web-rdp-stage v-if="webRdpOpen" ref="webRdpRef" :key="host.id" :host="host" :options="rdpOpts" @close="closeWebRdp" @status="onWebRdpStatus" @fullscreen="onWebRdpFullscreen" />
 
     <!-- CredSSP 兼容性拦截说明：点击「连接」时弹窗展示，不在页面上常驻 -->
     <el-dialog
@@ -334,25 +368,10 @@
         </div>
       </template>
     </el-dialog>
-  </section>
-
-  <section v-else ref="rootEl" class="host-detail">
-    <div class="host-tabs">
-      <button
-        v-for="item in tabs"
-        :key="item.id"
-        class="host-tab"
-        :class="{ active: tab === item.id }"
-        @click="switchTab(item.id)"
-      >
-        <el-icon v-if="item.id !== 'runs'"><component :is="item.icon" /></el-icon>
-        <AiMark v-else class="tab-ai-mark" />
-        <span>{{ $t(item.label) }}</span>
-      </button>
     </div>
 
     <!-- 概览 -->
-    <div v-if="tab === 'overview'" class="pane overview-pane">
+    <div v-else-if="tab === 'overview'" class="pane overview-pane">
       <div v-if="loadingOverview && !overview" class="pane-state">
         <el-icon class="spin"><Loading /></el-icon><span>{{ $t('plat.common.loading') }}</span>
       </div>
@@ -779,10 +798,10 @@
           <el-button size="small" :loading="loadingFiles" @click="loadFiles()">
             <el-icon><Refresh /></el-icon>{{ $t('plat.ops.refresh') }}
           </el-button>
-          <el-button size="small" @click="startMkdir">
+          <el-button v-if="!atDrivesRoot" size="small" @click="startMkdir">
             <el-icon><FolderAdd /></el-icon>{{ $t('plat.ops.files.newFolder') }}
           </el-button>
-          <el-button size="small" :loading="uploading" @click="pickUpload()">
+          <el-button v-if="!atDrivesRoot" size="small" :loading="uploading" @click="pickUpload()">
             <el-icon v-if="!uploading"><Upload /></el-icon>{{ uploadButtonLabel }}
           </el-button>
           <input ref="fileInputEl" type="file" multiple class="file-input-hidden" @change="onFilePicked" />
@@ -796,7 +815,7 @@
           :placeholder="$t('plat.ops.files.pathPlaceholder')"
           @keydown.enter="goPath"
         />
-        <el-button size="small" text :disabled="!filesParent" :title="$t('plat.ops.files.up')" @click="goParent">
+        <el-button size="small" text :disabled="!filesParent && !atDriveRoot" :title="$t('plat.ops.files.up')" @click="goParent">
           <el-icon><ArrowUp /></el-icon>{{ $t('plat.ops.files.up') }}
         </el-button>
         <el-button size="small" @click="goPath">{{ $t('plat.ops.files.go') }}</el-button>
@@ -810,7 +829,7 @@
         >
           <el-icon><Upload v-if="t.kind === 'upload'" /><Download v-else /></el-icon>
           <span class="transfer-name" :title="t.name">{{ t.name }}</span>
-          <span class="transfer-path" :title="t.path">{{ t.path }}</span>
+          <span class="transfer-path" :title="displayRemotePath(t.path)">{{ displayRemotePath(t.path) }}</span>
           <div class="transfer-bar"><i :style="{ width: t.percent + '%' }"></i></div>
           <span class="transfer-pct">{{ t.percent }}%</span>
           <span class="transfer-state">{{ transferStateText(t) }}</span>
@@ -839,22 +858,22 @@
           <thead>
             <tr>
               <th>{{ $t('plat.ops.files.colName') }}</th>
-              <th class="num">{{ $t('plat.ops.files.colSize') }}</th>
-              <th>{{ $t('plat.ops.files.colModified') }}</th>
-              <th class="actions-cell">{{ $t('plat.ops.files.colActions') }}</th>
+              <th class="num">{{ atDrivesRoot ? $t('plat.ops.files.colCapacity') : $t('plat.ops.files.colSize') }}</th>
+              <th>{{ atDrivesRoot ? $t('plat.ops.files.colFree') : $t('plat.ops.files.colModified') }}</th>
+              <th v-if="!atDrivesRoot" class="actions-cell">{{ $t('plat.ops.files.colActions') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="f in filteredFiles" :key="f.path" :class="{ 'is-dir-row': f.isDir }" @dblclick="onFileDblClick(f, $event)">
               <td class="file-name-cell">
-                <button class="file-name-btn" :class="{ dir: f.isDir }" :title="f.path" @click="onFileClick(f)" @keydown.enter="openEntry(f)">
+                <button class="file-name-btn" :class="{ dir: f.isDir }" :title="displayRemotePath(f.path)" @click="onFileClick(f)" @keydown.enter="openEntry(f)">
                   <el-icon><component :is="f.isDir ? Folder : Document" /></el-icon>
-                  <span>{{ f.name }}</span>
+                  <span>{{ atDrivesRoot ? driveDisplayName(f) : f.name }}</span>
                 </button>
               </td>
-              <td class="num">{{ f.isDir ? '-' : formatBytes(f.size) }}</td>
-              <td class="file-time">{{ formatMtime(f.modified) }}</td>
-              <td class="actions-cell file-actions">
+              <td class="num">{{ !f.isDir ? formatBytes(f.size) : atDrivesRoot && f.size ? formatBytes(f.size) : '-' }}</td>
+              <td class="file-time">{{ atDrivesRoot ? (f.freeSpace != null ? formatBytes(f.freeSpace) : '-') : formatMtime(f.modified) }}</td>
+              <td v-if="!atDrivesRoot" class="actions-cell file-actions">
                 <el-button
                   v-if="!f.isDir"
                   size="small"
@@ -892,7 +911,7 @@
 
     <!-- 终端：XShell 风格真 PTY + xterm.js；ls 按窗口宽度多列、真实 PS1、流式输出、
          Ctrl+C / 方向键历史 / Tab 补全全部由远端 shell 原生处理 -->
-    <div v-else-if="tab === 'terminal'" class="pane terminal-pane">
+    <div v-else-if="tab === 'terminal'" ref="termPaneEl" class="pane terminal-pane" :style="{ background: termThemeBg }">
       <div
         ref="xtermEl"
         class="xterm-host"
@@ -1003,7 +1022,7 @@
       class="ops-file-dialog"
     >
       <div class="editor-meta">
-        <span class="mono">{{ editorPath }}</span>
+        <span class="mono">{{ displayRemotePath(editorPath) }}</span>
         <span>{{ formatBytes(editorSize) }}</span>
       </div>
       <el-input
@@ -1033,7 +1052,7 @@ import {
   Monitor, Connection, Cpu, SetUp, Tickets, Edit, Delete, Loading, Warning, WarningFilled, Refresh,
   Document, Folder, FolderAdd, Upload, Download, Close,
   ArrowUp, ArrowDown, EditPen, Search, VideoPlay, CopyDocument, DataLine, FolderOpened, Grid,
-  CircleCheckFilled, QuestionFilled
+  CircleCheckFilled, QuestionFilled, FullScreen
 } from '@element-plus/icons-vue'
 import AiMark from '../../common/AiMark.vue'
 import OpsMetricsPane from './OpsMetricsPane.vue'
@@ -1044,6 +1063,7 @@ import { t } from '../../utils/i18n'
 import { opsTerminalPrefs, opsTerminalTheme, opsTerminalFontStack } from '../../utils/opsTerminal'
 import { isRdpHost } from '../../utils/opsToolbar'
 import { RDP_EXPERIENCES, defaultRdpOptions } from '../../utils/rdpOptions'
+import { rdpConnMode, rememberRdpConn, rememberWebRdp, forgetRdpConn } from '../../utils/rdpConnState'
 import { errMsg } from '../../utils/errMsg'
 import {
   getOpsOverview, getOpsTrend, listOpsRuns, deleteOpsRun, clearOpsRuns, execOpsHost, completeOpsHost,
@@ -1086,6 +1106,9 @@ const rdpExperienceList = RDP_EXPERIENCES
 // 连接方式：mstsc（系统客户端）/ web（应用内 IronRDP），按主机记住选择
 const rdpMode = ref('mstsc')
 const webRdpOpen = ref(false)
+const webRdpRef = ref(null)
+const webRdpFullscreen = ref(false)
+const webRdpStatus = ref('')
 const rdpCredsspWarning = ref('')
 let credsspTimer = null
 // CredSSP 诊断弹窗状态（点击「连接」时展示，不在面板上常驻红条）
@@ -1186,13 +1209,86 @@ const setRdpMode = (mode) => {
 }
 const closeWebRdp = () => {
   webRdpOpen.value = false
-  // 关闭应用内桌面后，标签页状态点回到 mstsc 的真实连接状态（没连就是灰点）
-  emit('term-status', rdpState.value === 'connected' ? 'rdp' : 'idle')
+  webRdpFullscreen.value = false
+  webRdpStatus.value = ''
+  forgetRdpConn(props.host?.id)
+  // 关闭应用内桌面后：标签页状态点按 mstsc 连接 / 终端 / 概览综合还原
+  reportTermStatus()
+}
+// 应用内桌面全屏按钮放在页签行「AI 运行记录」后面，只显示图标
+const toggleWebRdpFullscreen = () => {
+  webRdpRef.value?.toggleFullscreen?.()
+}
+const onWebRdpFullscreen = (v) => {
+  webRdpFullscreen.value = !!v
+}
+// 终端全屏（SSH/RDP 终端页签）：整屏显示 xterm，退出后重新 fit 远端 PTY 行列
+const termPaneEl = ref(null)
+const termFullscreen = ref(false)
+const onTermFullscreenChange = () => {
+  const on = !!document.fullscreenElement && document.fullscreenElement === termPaneEl.value
+  if (on === termFullscreen.value) return
+  termFullscreen.value = on
+  nextTick(() => {
+    fitPty()
+    requestAnimationFrame(() => {
+      fitPty()
+      if (on) focusTerm()
+    })
+  })
+}
+const toggleTermFullscreen = async () => {
+  const el = termPaneEl.value
+  if (!el) return
+  try {
+    if (document.fullscreenElement === el) await document.exitFullscreen()
+    else {
+      await el.requestFullscreen()
+      ElMessage.destroy?.()
+    }
+  } catch {
+    ElMessage.warning(t('plat.ops.rdp.webFullscreenFail'))
+  }
+}
+// 页签行「AI 运行记录」后面的全屏图标按钮：RDP 桌面页签 / SSH 终端页签共用
+const tabFullscreenVisible = computed(() => {
+  if (tab.value === 'terminal') return true
+  return isRdp.value && tab.value === 'rdp' && webRdpOpen.value
+})
+const tabFullscreenDisabled = computed(() =>
+  isRdp.value && tab.value === 'rdp' ? webRdpStatus.value !== 'connected' : false
+)
+const tabFullscreenOn = computed(() =>
+  isRdp.value && tab.value === 'rdp' ? webRdpFullscreen.value : termFullscreen.value
+)
+const toggleTabFullscreen = () => {
+  if (isRdp.value && tab.value === 'rdp') {
+    toggleWebRdpFullscreen()
+    return
+  }
+  toggleTermFullscreen()
 }
 // 应用内桌面连接状态 → 顶部主机标签页绿点（connected 亮绿，其余还原）
 const onWebRdpStatus = (s) => {
   if (!webRdpOpen.value) return
-  emit('term-status', s === 'connected' || rdpState.value === 'connected' ? 'rdp' : 'idle')
+  webRdpStatus.value = s || ''
+  const id = props.host?.id
+  if (s === 'connected') rememberWebRdp(id)
+  else if (s === 'error' || s === 'ended') forgetRdpConn(id)
+  // 刷新后自动重连的「连接中」阶段：记忆还在，绿点不闪灰
+  reportTermStatus()
+}
+// 刷新恢复：上次已连接的桌面保持连接状态（mstsc 直接恢复已连接；Web 桌面自动重新打开并重连）
+const restoreRdpConn = () => {
+  const saved = rdpConnMode(props.host?.id)
+  if (!saved) return
+  if (rdpMode.value === 'web' && saved === 'web') {
+    webRdpOpen.value = true
+    reportTermStatus()
+    return
+  }
+  rdpState.value = 'connected'
+  reportTermStatus()
 }
 const clearCredsspCheck = () => {
   if (credsspTimer) {
@@ -1289,7 +1385,8 @@ const startMstscSession = async (hostId) => {
     const at = Date.now()
     rdpLastAt.value = at
     if (rdpLastKey()) localStorage.setItem(rdpLastKey(), String(at))
-    emit('term-status', 'rdp')
+    rememberRdpConn(hostId, 'mstsc')
+    reportTermStatus()
     scheduleCredsspCheck(hostId, startedAt)
   } catch (e) {
     rdpState.value = 'error'
@@ -1371,7 +1468,9 @@ const cleanupRdp = async () => {
     rdpState.value = 'idle'
     rdpMessage.value = res?.message || ''
     rdpError.value = false
-    emit('term-status', 'idle')
+    forgetRdpConn(props.host.id)
+    if (webRdpOpen.value) webRdpOpen.value = false
+    reportTermStatus()
   } catch (e) {
     rdpError.value = true
     rdpMessage.value = errMsg(e)
@@ -1395,7 +1494,7 @@ const saveRdpOptions = async () => {
 }
 
 const metricTabs = ['cpu', 'memory', 'network', 'disk', 'gpu']
-const tabs = [
+const baseTabs = [
   { id: 'terminal', label: 'plat.ops.tab.terminal', icon: Document },
   { id: 'files', label: 'plat.ops.tab.files', icon: Folder },
   { id: 'overview', label: 'plat.ops.tab.overview', icon: Monitor },
@@ -1410,8 +1509,11 @@ const tabs = [
   { id: 'logs', label: 'plat.ops.tab.logs', icon: Tickets },
   { id: 'runs', label: 'plat.ops.tab.runs', icon: null }
 ]
+const rdpTab = { id: 'rdp', label: 'plat.ops.rdp.tabTitle', icon: Monitor }
+// RDP 主机（Windows 非 22 端口）多一个「远程桌面」页签，其余页签与 SSH 主机一致（终端/文件走 WinRM）
+const tabs = computed(() => (isRdp.value ? [rdpTab, ...baseTabs] : baseTabs))
 const svcActions = ['start', 'stop', 'restart', 'enable', 'disable']
-// 打开主机默认进终端（XShell 风格）；概览等页签仍可随时切换
+// 打开主机默认进终端（XShell 风格）；RDP 主机默认进远程桌面，其余页签仍可随时切换
 const tab = ref('terminal')
 
 // ---------- 概览
@@ -1494,7 +1596,7 @@ const stopTrendSampling = () => {
   }
 }
 const startTrendSampling = () => {
-  if (trendTimer || isRdp.value) return
+  if (trendTimer) return
   loadTrend()
   trendTimer = setInterval(() => {
     if (tab.value === 'overview' && props.host?.id) loadTrend()
@@ -1561,7 +1663,7 @@ const formatTime = (s) => {
 
 const loadOverview = async (silent = false) => {
   const hostId = props.host?.id
-  if (!hostId || overviewFetching.value || isRdp.value) return
+  if (!hostId || overviewFetching.value) return
   overviewFetching.value = true
   if (!silent) {
     loadingOverview.value = true
@@ -2011,6 +2113,28 @@ const joinRemotePath = (dir, name) => {
   return `${base}/${name}`
 }
 
+// Windows 盘符根目录（/C:）的上级是根目录 `/`（盘符列表），让「上级目录」可一直点到根
+const atDriveRoot = computed(() => /^\/[A-Za-z]:\/?$/.test(filesPath.value))
+// Windows 盘符列表（「此电脑」）：界面不显示 `/`，而是显示盘符、总大小与可用空间
+const atDrivesRoot = computed(() => isRdp.value && filesPath.value === '/')
+
+const DRIVE_TYPE_KEYS = { 2: 'driveRemovable', 3: 'driveLocal', 4: 'driveNetwork', 5: 'driveOptical' }
+const driveDisplayName = (f) => {
+  const letter = String(f?.name || '').replace(/:$/, '')
+  const label =
+    String(f?.volumeLabel || '').trim() ||
+    t('plat.ops.files.' + (DRIVE_TYPE_KEYS[Number(f?.driveType)] || 'driveDisk'))
+  return letter ? `${label} (${letter}:)` : label
+}
+
+// Windows 盘符路径（/C:/Users/...）在界面上不显示开头多余的分隔符，内部请求仍用规范化路径；
+// 盘符列表（根 `/`）显示为真实的 Windows 根「此电脑」
+const displayRemotePath = (path) => {
+  const s = String(path || '')
+  if (isRdp.value && s === '/') return t('plat.ops.files.thisPc')
+  return /^\/[A-Za-z]:/.test(s) ? s.slice(1) : s
+}
+
 let filesReqSeq = 0
 const loadFiles = async (path, silent = false) => {
   const hostId = props.host?.id
@@ -2026,7 +2150,7 @@ const loadFiles = async (path, silent = false) => {
     if (props.host?.id !== hostId || seq !== filesReqSeq) return
     filesPath.value = res?.path || ''
     filesParent.value = res?.parent || ''
-    if (!silent) filePathInput.value = filesPath.value
+    if (!silent) filePathInput.value = displayRemotePath(filesPath.value)
     fileEntries.value = res?.entries || []
     if (silent) filesError.value = ''
   } catch (e) {
@@ -2041,11 +2165,20 @@ const loadFiles = async (path, silent = false) => {
 }
 
 const goPath = () => {
-  loadFiles(filePathInput.value.trim())
+  const raw = filePathInput.value.trim()
+  // 盘符列表显示为「此电脑」/「This PC」，原样回车同样回到盘符列表
+  if (isRdp.value && (!raw || raw === '/' || raw === '此电脑' || /^this pc$/i.test(raw))) {
+    loadFiles('/')
+    return
+  }
+  // 输入框里 Windows 路径可能是不带前导 `/` 的 `C:/...` 或 `C:\...`，发请求前统一补成规范化路径
+  const target = /^[A-Za-z]:/.test(raw) ? '/' + raw.replace(/\\/g, '/') : raw
+  loadFiles(target)
 }
 
 const goParent = () => {
   if (filesParent.value) loadFiles(filesParent.value)
+  else if (atDriveRoot.value) loadFiles('/')
 }
 
 const openEntry = (f) => {
@@ -2246,7 +2379,7 @@ const deleteEntry = async (f) => {
   if (fileBusy.value) return
   try {
     await ElMessageBox.confirm(
-      t('plat.ops.files.deleteConfirm', { path: f.path }),
+      t('plat.ops.files.deleteConfirm', { path: displayRemotePath(f.path) }),
       t('plat.ops.files.deleteTitle'),
       {
         type: 'warning',
@@ -2285,10 +2418,23 @@ let ptyLastRows = 0
 let termLineBuf = ''
 
 // 状态变化实时上报给宿主 tab 栏（绿点=已连接，灰点=未连接）：
-// 终端连通或主机概览采集成功任一成立即视为已连接
-watch([termStatus, hostReachable], ([ts, reachable]) => {
-  emit('term-status', ts === 'open' || reachable ? 'open' : (ts === 'connecting' ? 'connecting' : 'closed'))
-})
+// SSH 主机：终端连通或概览采集成功任一成立即视为已连接；
+// RDP 主机：桌面（mstsc / Web）已连接优先显示 'rdp'，否则仅在终端实际打开时算已连接
+// （RDP 主机的概览走 WinRM，不代表远程桌面已连接，避免断开桌面后绿点仍亮）
+const reportTermStatus = () => {
+  if (isRdp.value) {
+    if (rdpState.value === 'connected' || rdpConnMode(props.host?.id) === 'web') {
+      emit('term-status', 'rdp')
+      return
+    }
+    const ts = termStatus.value
+    emit('term-status', ts === 'open' ? 'open' : (ts === 'connecting' ? 'connecting' : 'closed'))
+    return
+  }
+  const ts = termStatus.value
+  emit('term-status', ts === 'open' || hostReachable.value ? 'open' : (ts === 'connecting' ? 'connecting' : 'closed'))
+}
+watch([termStatus, hostReachable, rdpState], reportTermStatus)
 
 // 服务器设置里的终端偏好（外观/交互）在运行中修改会热更新到当前 xterm 实例
 const termThemeBg = computed(() => opsTerminalTheme(opsTerminalPrefs.value.theme).background)
@@ -2331,7 +2477,6 @@ const trackTermInput = (data) => {
 
 /** 直接向当前 PTY 写原始字节（供工具栏批量执行 / 同步输入广播，不经过 term.onData 避免回环） */
 const sendRawInput = (data) => {
-  if (isRdp.value) return false
   const ws = ptyWs
   if (!data || !ws || ws.readyState !== WebSocket.OPEN) return false
   try { ws.send(data); return true } catch { return false }
@@ -2339,7 +2484,6 @@ const sendRawInput = (data) => {
 
 /** 供底部工具栏调用：确保切到终端页签并连上 PTY，然后把命令发到这台主机执行 */
 const sendToTerminal = async (command) => {
-  if (isRdp.value) return false
   const line = String(command || '').trim()
   if (!line || !props.host?.id) return false
   if (tab.value !== 'terminal') tab.value = 'terminal'
@@ -2438,7 +2582,6 @@ const onTermContextMenu = async (e) => {
 // fresh=true 用于页签右键「重新连接」：让后端丢弃缓存的旧 PTY 会话、重新建一条 SSH 会话，
 // 这样远端 shell 已经退出 / 假死时也能真正恢复；切回终端页签默认复用常驻会话（保留 cwd/历史）。
 const startPty = (fresh = false) => {
-  if (isRdp.value) return
   closePty()
   if (!xtermEl.value || !props.host?.id) return
   // 重建前清空容器：确保旧 xterm 的 DOM 不残留（避免新终端挂上去后仍显示旧画面）
@@ -2558,7 +2701,6 @@ const runMd = (text) => {
 }
 
 const loadRuns = async () => {
-  if (isRdp.value) return
   loadingRuns.value = true
   try {
     runs.value = await listOpsRuns({ hostId: props.host.id, limit: 20 })
@@ -2617,7 +2759,6 @@ const clearAllRuns = async () => {
 }
 
 const switchTab = (id, opts = {}) => {
-  if (isRdp.value) return
   tab.value = id
   stopLiveRefresh()
   if (id === 'overview' && !overview.value && !loadingOverview.value) loadOverview()
@@ -2629,19 +2770,17 @@ const switchTab = (id, opts = {}) => {
   if (id === 'logs') loadLogs()
   if (id === 'files') loadFiles()
   if (id === 'terminal') nextTick(() => startPty(!!opts.fresh))
-  else closePty()
+  else {
+    if (termFullscreen.value && document.fullscreenElement === termPaneEl.value) {
+      document.exitFullscreen?.().catch(() => {})
+    }
+    closePty()
+  }
   if (id === 'runs') loadRuns()
   if (liveTab.value === id) startLiveRefresh()
 }
 
 const resetForHost = () => {
-  if (isRdp.value) {
-    syncRdpOpts()
-    rdpState.value = 'idle'
-    rdpMessage.value = ''
-    rdpError.value = false
-    return
-  }
   stopLiveRefresh()
   liveTab.value = ''
   stopTrendSampling()
@@ -2688,16 +2827,26 @@ const resetForHost = () => {
   expandedRuns.value = new Set()
   deletingRun.value = ''
   clearingRuns.value = false
-  tab.value = 'terminal'
-  nextTick(() => startPty(false))
+  if (isRdp.value) {
+    syncRdpOpts()
+    rdpState.value = 'idle'
+    rdpMessage.value = ''
+    rdpError.value = false
+    tab.value = 'rdp'
+    restoreRdpConn()
+  } else {
+    tab.value = 'terminal'
+    nextTick(() => startPty(false))
+  }
   loadOverview()
   loadRuns()
   startTrendSampling()
 }
 
-// 供父级页签右键「重新连接」调用：SSH 重建 PTY；RDP 直接重新唤起桌面会话
+// 供父级页签右键「重新连接」调用：RDP 桌面页签直接重新唤起桌面会话；
+// 其余页签（终端 / 文件 / 监控…）重建 PTY（RDP 主机经 WinRM 行式终端）
 const reconnect = () => {
-  if (isRdp.value) { connectRdp(); return }
+  if (isRdp.value && tab.value === 'rdp') { connectRdp(); return }
   switchTab('terminal', { fresh: true })
 }
 defineExpose({ reconnect, switchTab, sendRawInput, sendToTerminal, clearTerminal })
@@ -2707,10 +2856,22 @@ watch(() => [props.host?.id, isRdp.value], ([id, rdp], [oldId, oldRdp]) => {
   if (id && (id !== oldId || rdp !== oldRdp)) resetForHost()
 })
 onMounted(() => {
-  if (isRdp.value) { syncRdpOpts(); return }
-  loadOverview(); loadRuns(); startTrendSampling(); nextTick(() => startPty(false))
+  document.addEventListener('fullscreenchange', onTermFullscreenChange)
+  if (isRdp.value) {
+    syncRdpOpts()
+    restoreRdpConn()
+    tab.value = 'rdp'
+  } else {
+    tab.value = 'terminal'
+  }
+  loadOverview(); loadRuns(); startTrendSampling()
+  if (!isRdp.value) nextTick(() => startPty(false))
 })
-onBeforeUnmount(() => { closePty(); stopLiveRefresh(); stopTrendSampling(); clearTransfers() })
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', onTermFullscreenChange)
+  if (document.fullscreenElement === termPaneEl.value) document.exitFullscreen?.().catch(() => {})
+  closePty(); stopLiveRefresh(); stopTrendSampling(); clearTransfers()
+})
 </script>
 
 <style scoped>
@@ -2725,6 +2886,12 @@ onBeforeUnmount(() => { closePty(); stopLiveRefresh(); stopTrendSampling(); clea
 .host-tab:hover { color: var(--dc-text); background: var(--dc-bg-hover); }
 .host-tab.active { color: var(--dc-primary); font-weight: 600; }
 .host-tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--dc-primary); border-radius: 2px; }
+/* 页签行里「AI 运行记录」后面的应用内桌面全屏图标按钮 */
+.host-tab.rdp-fullscreen-tab { padding: 0 7px; }
+.host-tab.rdp-fullscreen-tab .el-icon { font-size: 15px; }
+.host-tab.rdp-fullscreen-tab.is-on { color: var(--dc-primary); }
+.host-tab.rdp-fullscreen-tab:disabled { opacity: .4; cursor: not-allowed; }
+.host-tab.rdp-fullscreen-tab:disabled:hover { color: var(--dc-text-dim); background: transparent; }
 .pane { flex: 1; min-height: 0; overflow: auto; padding-top: 9px; display: flex; flex-direction: column; }
 /* 各页签/表格/日志等滚动容器隐藏滚动条（仍可滚轮或触控滚动） */
 .pane, .table-wrap, .err-pre, .raw-pre, .log-view, .step-out { scrollbar-width: none; -ms-overflow-style: none; }
@@ -2921,6 +3088,8 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 
 /* 终端（xterm.js 真 PTY） */
 .terminal-pane { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding-top: 8px; }
+.terminal-pane:fullscreen { padding: 0; width: 100%; height: 100%; }
+.terminal-pane:fullscreen .xterm-host { border: none; border-radius: 0; padding: 8px 12px; }
 .pane-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dc-text-dim); flex-shrink: 0; }
 .xterm-host { flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #0e1117; border: 1px solid var(--dc-border-soft); padding: 8px 10px; }
 .xterm-host :deep(.xterm) { height: 100%; }
@@ -3085,6 +3254,10 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .rdp-kv > div > span { width: 68px; flex-shrink: 0; color: var(--dc-text-dim); }
 .rdp-kv > div > b { flex: 1; min-width: 0; font-weight: 500; color: var(--dc-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .rdp-set-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.rdp-set-hint {
+  margin: -2px 0 10px; padding: 8px 10px; border-radius: 7px; border: 1px solid rgba(79, 140, 255, .22);
+  background: rgba(79, 140, 255, .07); color: var(--dc-text-dim); font-size: 11.5px; line-height: 1.6;
+}
 .rdp-set-group {
   padding: 10px 12px 8px; border: 1px solid var(--dc-border-soft); border-radius: 8px;
   background: var(--dc-bg-input); min-width: 0;

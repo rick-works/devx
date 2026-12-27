@@ -1,5 +1,12 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.0": [
+    "Windows hosts are now on par with SSH hosts: terminals, file management, host metrics, processes / services / ports / logs and quick commands all work on RDP hosts over WinRM, with an interactive PowerShell terminal; Windows hosts reached through a jump host or proxy work the same way.",
+    "Windows file browsing shows real paths and drives: the root is shown as \"This PC\" and drives list their volume label plus total / free space (e.g. \"Local Disk (C:)\"); new folder / upload / delete are hidden where they make no sense; large transfers are chunked and byte-exact.",
+    "Built-in Web remote desktop now transfers files: paste clipboard files, drag files onto the desktop, or download / upload desktop files with streamed writes; a new \"Legacy graphics\" switch helps on older systems or when the screen shows corruption.",
+    "One full-screen control: the Web remote desktop top toolbar is removed, and the full-screen button for both RDP and SSH terminals now sits after the \"AI runs\" tab, toggling full screen and refitting the terminal automatically.",
+    "The empty database workspace now shows only the applicable welcome cards, and the product icons were refreshed."
+  ],
   "v3.0.3": [
     "No old-brand leftovers after upgrading from 2.x: the Windows installer now also deletes the legacy install directories (including custom ones), old AppData folders, legacy registry software / uninstall keys and file associations (including the .db open-with list, content type and icon cache), leftover desktop / Start Menu / startup / recent shortcuts and Start Menu tile metadata; on first launch it additionally cleans MuiCache entries, the old WebView2 profile directory (moved under the DevX identifier) and leftover shortcuts, so only DevX remains in the install location, installed-apps list and Windows Search.",
     "Data folder and backups are fully DevX-branded: on first launch the old home directory (~/.dbmind) is merged into ~/.devx as a whole; when both hold a database the newer one becomes active and the other, with its WAL, is archived under ~/.devx/backups/; legacy database backups are renamed to legacy-2x-*.db, old WebView2 / WebKit cache directories are migrated or dropped, and the migration stays idempotent without losing business data.",

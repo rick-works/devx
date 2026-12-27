@@ -336,14 +336,14 @@
             @dragover="onTabsStripDragOver"
             @drop="onTabsStripDrop"
             @dragleave="onTabsStripDragLeave">
-        <!-- 空态只在「既没连接、也没打开任何页签」时显示。
-             曾经只看连接数：没建数据源时点 AI 助手/知识库，openTab 把页签加进 tabs 了，
-             但 el-tabs 那支被 v-else 挡着永远不渲染 —— 表现就是「点了没反应」（真机反馈）。 -->
-        <div v-if="!tabs.length && !conn && allConnections.length === 0" class="conn-empty">
-          <el-empty :description="$t('tree.noConnection')" :image-size="120" />
-        </div>
-        <!-- 无 tab 时：与首页一致的欢迎页（背景网格 + 光晕 + 快捷功能卡） -->
-        <WelcomeBoard v-else-if="tabs.length === 0" :title="$t('empty.welcome')" :tip="$t('empty.welcomeTip')">
+        <!-- 无 tab 时：与服务器/首页共用欢迎页（背景网格 + 光晕 + 快捷功能卡）。
+             数据源为空也走这套（与服务器工作区一致），只保留新建连接 / AI 助手两张卡（:cols="2"）。 -->
+        <WelcomeBoard
+          v-if="tabs.length === 0"
+          :title="$t('empty.welcome')"
+          :tip="$t('empty.welcomeTip')"
+          :cols="allConnections.length ? 3 : 2"
+        >
           <button type="button" class="action-card db" @click="openNewConn('')">
             <span class="ac-ic"><Coin /></span>
             <span class="ac-body">
@@ -353,7 +353,7 @@
             <el-icon class="ac-arrow"><ArrowRight /></el-icon>
           </button>
 
-          <button type="button" class="action-card query" @click="newQueryTab()">
+          <button v-if="allConnections.length" type="button" class="action-card query" @click="newQueryTab()">
             <span class="ac-ic"><Document /></span>
             <span class="ac-body">
               <span class="ac-title">{{ $t('empty.newQuery') }}</span>
@@ -9564,7 +9564,6 @@ const connTypeSummary = computed(() =>
 .tree-search :deep(.el-input__clear:hover) { color: var(--dc-text-dim); }
 .cat-count { font-size: 11px; color: var(--dc-text-dim); background: var(--dc-bg-soft); border-radius: 999px; padding: 0 7px; height: 16px; display: inline-flex; align-items: center; flex-shrink: 0; margin-left: auto; }
 .content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: linear-gradient(180deg, var(--dc-bg), var(--dc-bg-deep)); }
-.conn-empty { flex: 1; display: flex; align-items: center; justify-content: center; }
 .conn-switcher { width: 220px; }
 .conn-switcher :deep(.el-input__prefix) { color: var(--dc-primary); margin-left: 4px; }
 .conn-switcher :deep(.el-input__prefix .cs-icon) { font-size: 14px; }

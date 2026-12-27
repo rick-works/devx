@@ -1762,14 +1762,36 @@
     <h2 class="sec-title reveal" data-eyebrow="RELEASES">版本</h2>
 
     <div class="rel-timeline">
-      <!-- v3.1.0（最新） -->
+      <!-- v3.2.0（最新） -->
+      <article class="rel-item reveal">
+        <div class="rel-rail"><span class="rel-dot"></span></div>
+        <div class="rel-body">
+          <div class="rel-head">
+            <span class="rel-ver">v3.2.0</span>
+            <span class="rel-tag tag-minor">小版本</span>
+            <span class="rel-tag tag-latest">最新</span>
+            <span class="rel-date">2026-12-27</span>
+          </div>
+          <ul class="rel-notes">
+            <li><b>Windows 主机与 SSH 主机功能对等：RDP 主机的终端、文件管理、主机监控、进程 / 服务 / 端口 / 日志与快捷命令全部可用（走 WinRM 通道），终端为交互式 PowerShell，经跳板机或代理访问的 Windows 主机同样可用。</b></li>
+            <li><b>Windows 文件按真实路径显示：根目录显示「此电脑」，盘符列出卷标与总大小 / 可用空间（如「本地磁盘 (C:)」），盘符上不提供新建 / 上传 / 删除等无效操作；大文件分块传输、二进制逐字节一致。</b></li>
+            <li><b>应用内 Web 远程桌面支持文件传输：可直接粘贴剪贴板文件、把文件拖进桌面，或下载 / 上传桌面文件（流式写入）；新增「兼容画面」开关，老系统或画面花屏时打开。</b></li>
+            <li><b>全屏与工具栏统一</b>：Web 远程桌面顶部工具栏移除，RDP 与 SSH 终端的全屏按钮统一放到页签行「AI 运行记录」后，一键全屏、再点退出，终端全屏后自动重新适配尺寸。</li>
+            <li><b>其他</b>：数据源为空的数据库工作区欢迎页只保留可用的入口，产品图标更新。</li>
+          </ul>
+          <div class="rel-links">
+            <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.0" target="_blank" rel="noopener">发布说明</a>
+            <a class="btn btn-ghost" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.0" target="_blank" rel="noopener">下载 v3.2.0</a>
+          </div>
+        </div>
+      </article>
+      <!-- v3.1.0 -->
       <article class="rel-item reveal">
         <div class="rel-rail"><span class="rel-dot"></span></div>
         <div class="rel-body">
           <div class="rel-head">
             <span class="rel-ver">v3.1.0</span>
             <span class="rel-tag tag-minor">小版本</span>
-            <span class="rel-tag tag-latest">最新</span>
             <span class="rel-date">2026-12-26</span>
           </div>
           <ul class="rel-notes">
@@ -5000,69 +5022,76 @@
           <div class="gt">介绍</div>
           <a href="#d-what">什么是 DevX？</a>
           <a href="#d-overview">核心特性一览</a>
-          <a href="#d-sources">支持的数据源</a>
         </div>
         <div class="group">
-          <div class="gt">工作区与效率</div>
-          <a href="#d-workspace">工作区导航与首页</a>
-          <a href="#d-ops">服务器运维</a>
-          <a href="#d-api">接口测试</a>
-          <a href="#d-tools">常用工具</a>
-          <a href="#d-notes">笔记工作区</a>
-        </div>
-        <div class="group">
-          <div class="gt">快速开始</div>
+          <div class="gt">开始使用</div>
+          <a href="#d-clients">四种用法：桌面 / Web / CLI / MCP</a>
           <a href="#d-install">下载与安装</a>
+          <a href="#d-workspace">工作区导航与首页</a>
           <a href="#d-conn">创建第一个连接</a>
           <a href="#d-sql">执行第一条 SQL</a>
-          <a href="#d-clients">四种用法：桌面 / Web / CLI / MCP</a>
           <a href="#d-mcp">MCP 服务（给 AI 客户端用）</a>
         </div>
         <div class="group">
-          <div class="gt">核心工作流</div>
+          <div class="gt">服务器运维</div>
+          <a href="#d-ops">服务器运维总览</a>
+          <a href="#d-ops-monitor">主机概览与分项监控</a>
+          <a href="#d-ops-term">终端（SSH / WinRM）</a>
+          <a href="#d-ops-files">文件管理（SFTP / WinRM）</a>
+          <a href="#d-ops-proc">进程 / 服务 / 端口 / 日志</a>
+          <a href="#d-ops-rdp">远程桌面（RDP）</a>
+          <a href="#d-ops-ai">AI 运维助手</a>
+          <a href="#d-ops-batch">批量命令与快捷命令</a>
+        </div>
+        <div class="group">
+          <div class="gt">接口测试与常用工具</div>
+          <a href="#d-api">接口测试</a>
+          <a href="#d-tools">常用工具（47 个）</a>
+          <a href="#d-notes">笔记工作区</a>
+        </div>
+        <div class="group">
+          <div class="gt">数据库工作区</div>
+          <a href="#d-sources">支持的数据源</a>
           <a href="#d-editor">SQL 编辑器</a>
           <a href="#d-scripts">脚本管理</a>
           <a href="#d-shortcuts">快捷键</a>
-          <a href="#d-ai">AI 助手</a>
-          <a href="#d-plugins">插件与技能</a>
-          <a href="#d-ai-data">AI 会把什么发给模型</a>
-          <a href="#d-ask">智能问数</a>
           <a href="#d-grid">结果表格与数据编辑</a>
           <a href="#d-tx">事务模式</a>
           <a href="#d-browser">对象浏览器</a>
           <a href="#d-designer">表结构与对象</a>
           <a href="#d-users">用户与权限</a>
-          <a href="#d-monitor">监控与运维</a>
-          <a href="#d-tasks">任务中心</a>
-          <a href="#d-maintenance">数据目录与自愈</a>
-          <a href="#d-er">ER 关系图</a>
-        </div>
-        <div class="group">
-          <div class="gt">效率工具</div>
+          <a href="#d-monitor">服务监控</a>
           <a href="#d-vars">模板变量</a>
           <a href="#d-snippets">SQL 片段库</a>
           <a href="#d-pivot">数据透视</a>
           <a href="#d-quality">数据质量</a>
-          <a href="#d-export">导出与传输</a>
           <a href="#d-compare">数据对比与传输</a>
+          <a href="#d-export">导出与导入</a>
           <a href="#d-backup">备份与还原</a>
           <a href="#d-testdata">生成测试数据</a>
+          <a href="#d-er">ER 关系图</a>
+          <a href="#d-tasks">任务中心</a>
+          <a href="#d-mask">数据脱敏</a>
+          <a href="#d-security">安全护栏</a>
+          <a href="#d-audit">执行审计</a>
+          <a href="#d-drivers">驱动管理</a>
         </div>
         <div class="group">
-          <div class="gt">安全与运维</div>
-          <a href="#d-security">安全护栏</a>
-          <a href="#d-mask">数据脱敏</a>
+          <div class="gt">AI 能力</div>
+          <a href="#d-ai">AI 助手</a>
+          <a href="#d-ask">智能问数</a>
+          <a href="#d-plugins">插件与技能</a>
+          <a href="#d-ai-data">AI 会把什么发给模型</a>
+        </div>
+        <div class="group">
+          <div class="gt">系统与设置</div>
           <a href="#d-settings">设置中心</a>
-          <a href="#d-drivers">驱动管理</a>
-          <a href="#d-audit">执行审计</a>
+          <a href="#d-maintenance">数据目录与自愈</a>
         </div>
         <div class="group">
           <div class="gt">常见问题</div>
           <a href="#d-faq">FAQ</a>
-        </div>
-        <div class="group">
-          <div class="gt">社区</div>
-          <a href="#d-community">社区说明</a>
+          <a href="#d-community">社区与反馈</a>
           <a href="https://gitee.com/rick-works/devx/issues" target="_blank" rel="noopener">Gitee Issues</a>
           <a href="mailto:13604181707@163.com">邮件反馈</a>
         </div>
@@ -5070,69 +5099,228 @@
 
       <main class="doc-main">
         <div class="docs-lang-note" id="docsLangNote" hidden>The documentation is currently available in Chinese only.</div>
+
         <h2 id="d-what">什么是 DevX？</h2>
-<figure class="doc-shot"><a href="images/shot-home-dark.png" target="_blank" rel="noopener"><img src="images/shot-home-dark.png" alt="首页：左侧主机与数据库连接，右侧欢迎与快捷入口" loading="lazy" decoding="async"></a><figcaption>首页：主机与数据库连接一张清单，从这里进入服务器、数据库、接口测试、工具与笔记</figcaption></figure>
-        <p><b>DevX = Dev + X</b>：<b>一站式 AI 开发与运维工作平台</b>。DevX 把开发与运维日常需要的工具收进同一个本地工作台 —— 数据库管理、服务器运维、接口测试、常用工具与 Markdown 笔记都在一个入口里；AI 贯穿始终：查数、写 SQL、排查故障、生成变更单并执行，每一步都看得见、可确认。</p>
-        <p>DevX 不绑定某一种数据库，也不只服务某一个环节：它从数据库出发，持续覆盖开发与运维的日常场景，并且不断扩展 —— 以后新增的能力同样长在同一个入口里。本地运行、数据不出内网、开箱即用。</p>
-        <p>目前支持 <b>27 种数据源</b>（关系型 14、分析型 / OLAP 6、嵌入式 / 文件 4、NoSQL 3），共用一套操作习惯 —— 学一次，到处用。</p>
+        <figure class="doc-shot"><a href="images/shot-home-dark.png" target="_blank" rel="noopener"><img src="images/shot-home-dark.png" alt="首页：左侧主机与数据库连接，右侧欢迎与快捷入口" loading="lazy" decoding="async"></a><figcaption>首页：主机与数据库连接一张清单，从这里进入服务器、数据库、接口测试、工具与笔记</figcaption></figure>
+        <p><b>DevX = Dev + X</b>：<b>一站式 AI 开发与运维工作平台</b>。数据库管理、服务器运维、接口测试、常用工具与 Markdown 笔记都在同一个本地工作台里；AI 贯穿全程：查数、写 SQL、排查故障、远程运维、生成变更单并执行，每一步都看得见、可确认。</p>
+        <p>本地运行、数据不出内网、开箱即用。DevX 不绑定某一种数据库，也不只服务某一个环节：从数据库出发，覆盖开发与运维的日常场景，并持续扩展 —— 新能力同样长在同一个入口里。</p>
+        <p>目前支持 <b>27 种数据源</b>（关系型 14、分析型 / OLAP 6、嵌入式 / 文件 4、NoSQL 3），共用一套操作习惯；服务器工作区同时管理 <b>SSH 主机与 Windows RDP 主机</b>，两者都具备终端、文件管理、概览监控、进程 / 服务 / 端口 / 日志与 AI 运维助手。</p>
         <div class="tip"><b>数据边界</b>：本地运行、默认不联网；AI 默认关闭，只在你配好模型之后才工作 —— 它到底带走了什么，逐项写在 <a class="dlink" href="#d-ai-data">AI 会把什么发给模型</a>，不是一句「我们重视隐私」。</div>
 
         <h2 id="d-overview">核心特性一览</h2>
         <div class="feature-grid">
           <div class="fcard"><b>🧭 六个工作区</b><span>首页 / 服务器 / 数据库 / 接口测试 / 常用工具 / 笔记，顶栏一键切换，页面状态保留。</span></div>
-          <div class="fcard"><b>🖥️ 服务器运维</b><span>SSH 主机分组与环境标签；概览 / 终端 / SFTP / 进程 / 服务 / 端口 / 日志，AI 运维助手只读排查或授权后自动执行。</span></div>
-          <div class="fcard"><b>🔗 接口测试</b><span>后端代理发送不受 CORS 限制；集合 / 环境 / 历史 / 断言 / 提取 / cURL 导入 / 压测 / 抓包代理。</span></div>
+          <div class="fcard"><b>🖥️ 服务器运维（SSH / RDP 对等）</b><span>SSH 主机走原生通道、Windows RDP 主机走 WinRM，都能用概览、分项监控、终端、文件管理、进程 / 服务 / 端口 / 日志与 AI 运维助手；RDP 还支持 mstsc 与应用内 Web 远程桌面。</span></div>
+          <div class="fcard"><b>🔗 接口测试</b><span>后端代理发送不受 CORS 限制；集合 / 环境 / 历史 / 断言 / 提取 / 变量 / cURL 导入 / 批量运行 / 压测 / 抓包代理。</span></div>
           <div class="fcard"><b>🧰 47 个常用工具</b><span>JSON、编码加密、格式化文本、转换、网络开发五类，本地计算，搜索即用。</span></div>
           <div class="fcard"><b>📝 笔记工作区</b><span>笔记本 / 标签 / 收藏 / 回收站 / 全文搜索；Markdown 编辑、分栏与预览，导入导出，本地落库。</span></div>
-          <div class="fcard"><b>⌨️ 智能 SQL 编辑器</b><span>VS Code 同款内核：上下文补全、格式化、分块执行、执行历史。</span></div>
-          <div class="fcard"><b>🧠 AI 同事</b><span>解释 / 优化 / 修错 / 诊断 / 问答之外，还能自主排查：自己巡检、给索引建议、看同步备份状态，改动做成变更单等你批准；上下文用量可见，到 80% 自动压成摘要续聊。</span></div>
-          <div class="fcard"><b>🛡️ 事务模式</b><span>写语句不再自动提交：先改、自查、回滚或提交，安全闭环。</span></div>
-          <div class="fcard"><b>✏️ 结果集直接编辑</b><span>双击改值、缓冲提交，快照守卫绝不改错行。</span></div>
-          <div class="fcard"><b>⚡ 千万级结果集</b><span>虚拟滚动 + 服务端分页 + 18× 压缩，首屏 &lt;1s。</span></div>
-          <div class="fcard"><b>📊 透视与导出</b><span>框选即汇总、分组下钻；CSV / Excel / JSON / INSERT 导出。</span></div>
-          <div class="fcard"><b>🧱 表结构与对象</b><span>字段 / 索引 / 注释直接改，执行前先看完整 ALTER；视图、过程、触发器可转 ALTER 编辑。</span></div>
+          <div class="fcard"><b>⌨️ 智能 SQL 编辑器</b><span>VS Code 同款内核：上下文补全、格式化、分块执行、执行历史、事务模式与模板变量。</span></div>
+          <div class="fcard"><b>🧠 AI 同事</b><span>解释 / 优化 / 修错 / 诊断 / 问答之外，还能自主排查：巡检、索引建议、看同步备份状态；改动做成变更单等你批准；上下文用量可见，到 80% 自动压成摘要续聊。</span></div>
+          <div class="fcard"><b>🛡️ 事务与安全护栏</b><span>写语句先改、自查、回滚或提交；PROD 红徽章与写保护、危险语句拦截、AI / MCP 默认只读、全程审计。</span></div>
+          <div class="fcard"><b>✏️ 结果集直接编辑</b><span>双击改值、缓冲提交，快照守卫绝不改错行；百万行虚拟滚动 + 服务端分页。</span></div>
+          <div class="fcard"><b>📊 透视、质量与导出</b><span>框选即汇总、分组下钻；16 种数据质量规则与分析报告；CSV / Excel / JSON / SQL 导出与导入。</span></div>
+          <div class="fcard"><b>🧱 表结构与对象</b><span>字段 / 索引 / 注释直接改，执行前先看完整 ALTER；视图、过程、触发器可转 ALTER 编辑；新建对象先看 DDL。</span></div>
           <div class="fcard"><b>🧑‍💼 用户与权限</b><span>用户 / 角色按引擎适配，权限分层勾选，勾一次即预览 GRANT / REVOKE 差量。</span></div>
-          <div class="fcard"><b>🗺️ ER 关系图</b><span>命名约定 + 真外键推断关系，拖拽缩放，导出 PNG / SVG。</span></div>
-          <div class="fcard"><b>📈 监控与运维</b><span>会话 / 锁 / 指标，终止会话；备份还原、生成测试数据、全局对象搜索。</span></div>
+          <div class="fcard"><b>🗺️ ER 关系图</b><span>命名约定 + 真外键推断关系，拖拽缩放，导出 PNG / SVG，纯规则零 token。</span></div>
+          <div class="fcard"><b>📈 监控、对比与传输</b><span>会话 / 锁 / 指标监控与会话终止；结构与数据对比，同实例直拷、跨实例分片并发传输；备份还原与测试数据生成。</span></div>
           <div class="fcard"><b>🧩 插件与技能</b><span>官网插件一键装：SQL 审查、报错诊断、表设计体检……纯声明式（清单 + 提示词），在 AI 对话里选中即生效。</span></div>
           <div class="fcard"><b>🔌 27 种数据源</b><span>关系型 14、OLAP 6、嵌入式 4、NoSQL 3，含 SAP HANA / TiDB / OceanBase / openGauss / StarRocks 等兼容库。</span></div>
         </div>
 
+        <h2 id="d-clients">四种用法：桌面 / Web / CLI / MCP</h2>
+        <p>四个入口共用<b>同一个内核、同一份本地数据</b>（默认 <code>~/.devx</code>）：连接与设置改一处四端都看得见，可以同时开着跑。安装包把它们放在同一目录，共用一份 <code>jre/</code> 与 <code>agents/</code>。</p>
+        <pre><code>devx-desktop.exe   桌面版（双击）
+devx-web.exe       浏览器版
+devx.exe           命令行
+devx-mcp.exe       给 AI 客户端的 MCP 服务器</code></pre>
+        <p><b>桌面版</b>：双击 <code>devx-desktop.exe</code>，开始菜单里也有入口。内置内核，端口自动挑 20361 附近，不需要任何参数。</p>
+        <p><b>Web 版</b>：先进入安装目录再启动 —— <code>--dist</code> 是相对路径：</p>
+        <pre><code>cd D:\app\DevX
+.\devx-web.exe --port 8787 --dist web</code></pre>
+        <ul>
+          <li>浏览器打开 <code>http://127.0.0.1:8787</code>；要让局域网访问再加 <code>--host 0.0.0.0</code></li>
+          <li><b>别用 20361</b>：那是桌面版的地盘，两边抢同一个端口只会互相添乱</li>
+          <li><code>--dist web</code> 必须带：默认值是 <code>./frontend/dist</code>（开发时的仓库路径），装好的目录里没有它，漏了就是整站 404</li>
+        </ul>
+        <p><b>CLI</b>：把安装目录加进 PATH（<code>setx PATH "$env:PATH;D:\app\DevX"</code>），之后在任意位置可用。</p>
+        <pre><code>devx status                 # 环境、连接数、驱动、安全开关
+devx types                  # 支持的数据源类型
+devx conn list              # 连接清单
+devx test --conn 测试        # 自检（耗时 + 版本）
+devx tables --conn 测试      # 表 / 视图（--refresh 绕过缓存）
+devx columns --conn 测试 --table orders   # 表结构
+devx query --conn 测试 --sql "select 1"   # 执行 SQL
+devx query --conn 测试 --file q.sql --json  # 读文件、JSON 输出
+devx history --limit 20     # 查询历史
+devx setting list           # 读写设置</code></pre>
+        <ul>
+          <li><b>退出码固定</b>：0 成功、2 连接不存在、3 参数或 SQL 非法、4 被安全策略拦下、5 超时、130 取消 —— 脚本可以直接分支处理</li>
+          <li><code>--password</code> 会留在命令历史里，日常查询用已保存的连接名</li>
+        </ul>
+        <p><b>MCP</b>：走 stdio，本身不用手动启动，配给支持 MCP 的 AI 客户端即可（工具清单详见 <a class="dlink" href="#d-mcp">MCP 服务</a>）。</p>
+        <pre><code>{ "mcpServers": { "devx": { "command": "D:\\app\\DevX\\devx-mcp.exe" } } }</code></pre>
+        <div class="tip"><b>不用装 JDK</b>：自带的 <code>jre/</code> 会被四个端自动采用（版本 ≥17 才用）；只有把 exe 挪出安装目录、或想指定别的运行时，才需要设 <code>DEVX_JAVA</code>。</div>
+
+        <h2 id="d-install">下载与安装</h2>
+        <p>国内推荐 <a class="dlink" href="https://gitee.com/rick-works/devx/releases" target="_blank" rel="noopener">Gitee Releases</a>（直连，快）；海外网络、或个别没同步的大包（如 Linux <code>AppImage</code>），去 <a class="dlink" href="https://github.com/rick-works/devx/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 取。双击安装，开箱即用。</p>
+        <ul>
+          <li><b>Windows</b>：安装向导 <code>setup.exe</code>（推荐）、企业批量部署用 <code>.msi</code>、不想安装就用免安装 <code>portable.zip</code>（解压即用，不写注册表）</li>
+          <li><b>macOS</b>：Apple 芯片与 Intel 各一个 <code>.dmg</code>；未公证的 App 首次打开会被系统拦一次，按 DMG 里的说明到「隐私与安全性 → 仍要打开」即可，不用 sudo</li>
+          <li><b>Linux</b>：Debian / Ubuntu 用 <code>.deb</code>（带开始菜单项），其余发行版用 <code>.AppImage</code>（<code>chmod +x</code> 后直接运行）</li>
+          <li><b>四种形态同一套内核</b>：桌面客户端、浏览器打开的 Web 版、命令行 <code>devx</code>、以及给 AI 客户端用的 MCP 服务器</li>
+          <li><b>不用注册、不用云端</b>：没有账号体系，不采集使用数据；首次连接某类型数据库时才下载对应驱动</li>
+          <li><b>本地状态集中一处</b>：默认 <code>~/.devx</code>，换机器把目录搬过去就是完整迁移（详见<a class="dlink" href="#d-maintenance">数据目录与自愈</a>）</li>
+        </ul>
+        <div class="tip"><b>macOS 首次打开</b>：未公证的 App 一定会被系统拦一次 —— 点「好」之后到
+          「系统设置 → 隐私与安全性」点「<b>仍要打开</b>」即可，<b>不用 sudo、不用敲命令</b>
+          （DMG 里也附了这份说明）。想一次都不弹：<code>brew install --cask --no-quarantine rick-works/tap/devx</code>，
+          或用 <code>curl</code> 下载 —— 那个「已下载」标记是浏览器打的，换个下载方式系统就不会检查。</div>
+
         <h2 id="d-workspace">工作区导航与首页</h2>
-<figure class="doc-shot"><a href="images/shot-home-dark.png" target="_blank" rel="noopener"><img src="images/shot-home-dark.png" alt="首页：左侧主机与数据库连接，右侧欢迎与快捷入口" loading="lazy" decoding="async"></a><figcaption>首页：主机与数据库连接一张清单，一键新建主机 / 数据库连接 / 打开设置</figcaption></figure>
+        <figure class="doc-shot"><a href="images/shot-home-dark.png" target="_blank" rel="noopener"><img src="images/shot-home-dark.png" alt="首页：左侧主机与数据库连接，右侧欢迎与快捷入口" loading="lazy" decoding="async"></a><figcaption>首页：主机与数据库连接一张清单，一键新建主机 / 数据库连接 / 打开设置</figcaption></figure>
         <p>顶栏从左到右固定六个工作区入口：<b>首页 / 服务器 / 数据库 / 接口测试 / 常用工具 / 笔记</b>。切换工作区时页面实例保留，正在编辑的 SQL、打开的终端页签、填了一半的接口请求，切走再回来都还在。</p>
         <ul>
           <li><b>首页</b>：左侧统一列出所有主机与数据库连接（带分组、环境标签与类型图标），支持搜索、刷新与新建；中间是「新建主机 / 新建数据库连接 / 系统设置」三个快捷入口。</li>
           <li><b>顶栏右侧</b>：官网、GitHub、AI 助手、任务中心、刷新、主题（跟随系统 → 浅色 → 深色循环）、语言（中 / En 一键切换）、检查更新、设置。窄屏时功能菜单自动收进「更多」，工作区入口收成纯图标（悬停提示）。</li>
+          <li><b>空工作区欢迎页</b>：数据库、服务器等还没有打开页签时显示欢迎页与快捷卡片；数据库还没有连接时只保留「新建连接 / AI 助手」两张卡，不会点出一个空标签页。</li>
           <li><b>偏好全部落库</b>：主题、语言、界面尺寸、快捷键、AI 会话、笔记、接口集合、运维会话都写到本机 <code>devx.db</code>（<code>app_settings</code>），桌面壳换端口或重启后保持一致。</li>
         </ul>
 
-        <h2 id="d-ops">服务器运维</h2>
-<figure class="doc-shot"><a href="images/shot-ops-dark.png" target="_blank" rel="noopener"><img src="images/shot-ops-dark.png" alt="服务器运维：主机概览与 AI 运维助手" loading="lazy" decoding="async"></a><figcaption>主机概览：CPU / 内存 / 磁盘 / 负载与实时趋势，右侧是 AI 运维助手</figcaption></figure>
+        <h2 id="d-conn">创建第一个连接</h2>
         <ul>
-          <li><b>主机与分组</b>：添加 SSH 主机（密码或私钥，支持跳板机、连接超时、保活、压缩）；主机可分组、置顶、标环境（开发 / 测试 / 生产），多台主机以页签并行打开；Windows 主机可按 RDP 方式填写。</li>
-          <li><b>主机概览</b>：CPU 核数 / 型号 / 负载（1 / 5 / 15 分钟）、内存与交换分区、磁盘各挂载点、内核与系统版本、网络地址、运行时长；支持实时刷新与趋势图。</li>
-          <li><b>终端</b>：内置 xterm 终端，支持命令补全、历史记录、窗口自适应与断线重连；终端会话跟随主机页签保存。</li>
-          <li><b>文件</b>：SFTP 文件管理 —— 浏览、上传 / 下载、新建目录、重命名、删除、在线预览文本文件，传输过程带进度并可取消。</li>
-          <li><b>进程 / 服务 / 端口 / 日志</b>：查看并终止进程、启停服务、查看监听端口与占用进程、按关键字 / 行数查看系统与应用日志。</li>
-          <li><b>AI 运维助手</b>：<b>Ask</b> 模式只读排查（例如「nginx 为什么返回 502」），<b>Agent</b> 模式自动生成并执行命令，高风险命令先停下来等你允许或拒绝；每次运行保留步骤记录与审计。</li>
+          <li>左侧树点「<b>新建连接</b>」，选类型，填主机 / 端口 / 库 / 账号口令；文件型数据库（SQLite / DuckDB / H2 / Derby）直接选文件或目录</li>
+          <li><b>口令不回显</b>：保存后再打开只显示「已保存，留空不改」——留空表示沿用旧密码，不是清空</li>
+          <li><b>分组 / 颜色 / 环境</b>：连接可按分组收纳，支持自定义颜色；环境标记里选「生产」就获得 PROD 红徽章与全套写保护</li>
+          <li><b>SSH 隧道</b>：跳板机支持口令或私钥（私钥可带 passphrase），端口默认 22 —— 数据库只在跳板机内网可达时用它；主机公钥走 <code>~/.ssh/known_hosts</code> 加应用自己的钉扎记录，指纹变了会拒绝而不是静默连上</li>
+          <li><b>统一代理</b>：连接弹窗的「代理」页签可选 SSH 跳板机 / SOCKS5 / HTTP CONNECT（账号密码可留空）；测试连接、查询、同步与结构浏览自动走本机转发</li>
+          <li><b>连接级超时</b>：默认连接 10s / 读 600s / 写 300s，字符集 UTF-8，都可按连接单独调；连接数上限也按连接配（默认由程序自适应）</li>
+          <li><b>手改连接串</b>：需要塞特殊参数时可直接写完整 JDBC URL，覆盖默认拼接；驱动是否就绪、下载进度都显示在弹窗底部，缺驱动时先下完再测</li>
+          <li><b>测试连接</b>：先测再存；打开连接时只用一次「列库」请求验证连通，失败才回头取具体原因（不再额外多打一次握手）</li>
+          <li><b>首次连接也快</b>：客户端自带 JVM 名字解析器，驱动不必再对服务端 IP 反解主机名 —— 这段空等实测从 4.5 秒降到约 0.1 秒；域名与 IP 连接走同一套，内网域名照常解析</li>
         </ul>
-<figure class="doc-shot"><a href="images/shot-ops-terminal-dark.png" target="_blank" rel="noopener"><img src="images/shot-ops-terminal-dark.png" alt="服务器运维：终端会话与 AI 运维助手" loading="lazy" decoding="async"></a><figcaption>终端会话：命令补全、实时输出，旁边就是 AI 运维助手</figcaption></figure>
+
+        <h2 id="d-sql">执行第一条 SQL</h2>
+        <pre><code>-- 光标在这条语句内时，Ctrl+Enter 只执行这一条
+SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
+        <ul>
+          <li>语句里的 <code>:name</code> 变量从变量库取值：有默认值直接执行，缺的才弹窗补填（见<a class="dlink" href="#d-vars">模板变量</a>）</li>
+          <li>多语句脚本自动分块执行，每段独立计时</li>
+          <li>结果表格支持虚拟滚动、排序、分页、导出与直接编辑；改数据前有确认与事务保护</li>
+        </ul>
+
+        <h2 id="d-mcp">MCP 服务（给 AI 客户端用）</h2>
+        <p>DevX 除了自带 AI 助手，还能把「连接 + 查库」以 <b>MCP（Model Context Protocol）</b>工具的形式交给外部 AI 客户端：Claude Desktop、Cursor、Codex 都能直接查你本地的库。走 stdio，不监听端口，也不需要联网中转。</p>
+        <p>在客户端的 MCP 配置里加一段即可（<code>command</code> 换成你自己的安装路径，客户端内可一键复制）：</p>
+        <pre><code>{ "mcpServers": { "devx": { "command": "&lt;DevX 安装目录&gt;/devx-mcp.exe" } } }</code></pre>
+        <p>Codex 写在 <code>~/.codex/config.toml</code>：<code>[mcp_servers.devx]</code> + <code>command = '...'</code>。重启客户端后，AI 就能看到下面这 10 个工具：</p>
+        <ul>
+          <li><code>devx_list_connections</code> 列出已配置的连接（不含口令），拿到 id 给其它工具用</li>
+          <li><code>devx_list_types</code> 列出支持的数据源类型与运行时能力</li>
+          <li><code>devx_list_databases</code> 列出连接上的库；连接已绑库时附带模式清单</li>
+          <li><code>devx_list_tables</code> 列出某个库下的表与视图（未绑库时必须带上库名）</li>
+          <li><code>devx_search_tables</code> 按关键字模糊搜表 / 视图，最多 50 条</li>
+          <li><code>devx_describe_table</code> 看表结构：列名、类型、可空、主键、默认值</li>
+          <li><code>devx_execute_query</code> 执行 SQL；默认只读，行数与超时受设置页限制</li>
+          <li><code>devx_cancel_query</code> 用 executionId 取消正在跑的查询</li>
+          <li><code>devx_list_history</code> 看近期查询历史（含失败与取消）</li>
+          <li><code>devx_server_info</code> 看服务版本、AI 写入 / 生产保护等开关状态</li>
+        </ul>
+        <ul>
+          <li><b>默认只读</b>：要写数据得给进程加 <code>--allow-write</code>，加上之后仍然受「只读连接 / 生产保护 / 危险语句拦截」三道闸门约束，开关在 <a class="dlink" href="#d-settings">设置 → 安全与会话</a></li>
+          <li><b>命中脱敏规则的列</b>返回摘要或密文，并标出 <code>maskedColumns</code>，见 <a class="dlink" href="#d-mask">数据脱敏</a></li>
+          <li><b>改完立即生效</b>：设置页的「默认连接 / 默认库 / 单次最大行数（默认 2000）/ 默认超时（默认 30 秒）/ 三类工具开关」存在后端，MCP 壳每次调用现读，不用重启客户端</li>
+        </ul>
+
+        <h2 id="d-ops">服务器运维总览</h2>
+        <figure class="doc-shot"><a href="images/shot-ops-dark.png" target="_blank" rel="noopener"><img src="images/shot-ops-dark.png" alt="服务器运维：主机概览与 AI 运维助手" loading="lazy" decoding="async"></a><figcaption>主机概览：CPU / 内存 / 磁盘 / 负载与实时趋势，右侧是 AI 运维助手</figcaption></figure>
+        <p>服务器工作区同时管理 <b>SSH 主机</b>与 <b>Windows RDP 主机</b>，两类主机的功能一一对等：概览、分项监控、交互式终端、文件管理、进程 / 服务 / 端口 / 日志、AI 运维助手、批量命令工具栏都能用。SSH 主机走原生 SSH / SFTP 通道；Windows RDP 主机（端口不是 22 的 Windows 主机）走 WinRM（5985 / 5986 对应 Windows 远程管理端口，HTTP 5985），无需额外安装客户端。</p>
+        <ul>
+          <li><b>添加主机</b>：密码或私钥（私钥可带 passphrase），支持跳板机 / SOCKS5 / HTTP CONNECT 代理、连接超时、保活、压缩；主机可分组、置顶、标环境（开发 / 测试 / 生产）</li>
+          <li><b>多机并行</b>：多台主机以顶部页签同时打开，切走再切回状态还在；主机页签右侧支持右键重新连接、关闭当前 / 其他 / 左侧 / 右侧 / 全部</li>
+          <li><b>一台主机的页签</b>：SSH 主机默认落在「终端」，Windows RDP 主机默认落在「远程桌面」；其余页签包括终端、文件、概览、CPU、内存、网络、磁盘、显卡、进程、服务、端口、日志、AI 运行记录</li>
+          <li><b>Windows 主机的判定</b>：系统类型为 Windows 且端口不是 22（例如 RDP 3389）即按 RDP 主机管理 —— 页签里的「远程桌面」用于远程控制画面，终端与文件等则经 WinRM 执行命令与读写文件</li>
+          <li><b>连接状态绿点</b>：主机页签会显示当前连接状态（终端连上、桌面连上或概览可达）</li>
+        </ul>
+
+        <h2 id="d-ops-monitor">主机概览与分项监控</h2>
+        <ul>
+          <li><b>概览</b>：CPU 核数 / 型号 / 负载（1 / 5 / 15 分钟）、内存与交换分区、磁盘各挂载点、内核与系统版本、网络地址、运行时长；支持实时刷新与趋势图。Linux 走 SSH，Windows RDP 主机走 WinRM 采集（如 Windows Server 的主机名、系统版本与指标）</li>
+          <li><b>分项监控</b>：CPU / 内存 / 网络 / 磁盘 / 显卡 页签分别展示实时指标，可手动刷新或开启实时刷新持续采样；RDP 主机同样可用 WinRM 采集指标（显卡等信息视系统支持情况展示）</li>
+          <li><b>AI 运维助手联动</b>：右侧 AI 助手会带入当前主机上下文，可以直接问「nginx 为什么返回 502」「磁盘快满了吗」</li>
+        </ul>
+
+        <h2 id="d-ops-term">终端（SSH / WinRM）</h2>
+        <figure class="doc-shot"><a href="images/shot-ops-terminal-dark.png" target="_blank" rel="noopener"><img src="images/shot-ops-terminal-dark.png" alt="服务器运维：终端会话与 AI 运维助手" loading="lazy" decoding="async"></a><figcaption>终端会话：命令补全、实时输出，旁边就是 AI 运维助手</figcaption></figure>
+        <ul>
+          <li><b>SSH 终端</b>：内置 xterm.js 真 PTY 终端，窗口自适应、支持命令补全、历史记录、Ctrl+C、断线重连；终端会话跟随主机页签保持</li>
+          <li><b>RDP 主机终端（WinRM）</b>：持久 PowerShell 行式会话 —— 支持命令与路径 Tab 补全、上下键历史、<code>cls</code> / <code>clear</code>、<code>exit</code>、Ctrl+C（中断后自动重建会话并恢复当前工作目录）；WinRM 长连接被服务端空闲断开时自动重连并重试当前命令，提示一行黄色说明，不打断使用</li>
+          <li><b>全屏</b>：终端激活时，页签行「AI 运行记录」后出现全屏图标（悬停显示「全屏 / 退出全屏」）；进入浏览器全屏后自动适配窗口并重新计算远端 PTY 行列，退出恢复并重新聚焦；切换页签时自动退出全屏</li>
+          <li><b>中文与粘贴</b>：UTF-8 输入输出与退格正常；终端里可复制 / 粘贴，粘贴内容带确认提示（遵循终端偏好）</li>
+          <li><b>复制与选中</b>：选中文本自动复制或经右键菜单复制 / 粘贴（可在服务器终端偏好里设置）</li>
+        </ul>
+
+        <h2 id="d-ops-files">文件管理（SFTP / WinRM）</h2>
+        <ul>
+          <li><b>浏览目录</b>：SSH 主机走 SFTP，Windows RDP 主机走 WinRM 文件管理 —— 列目录、进入子目录、上级目录逐级返回；文件列表显示名称、大小 / 修改时间，支持筛选、刷新与实时刷新</li>
+          <li><b>Windows 路径与盘符</b>：界面路径不显示多余的前导 <code>/</code>（如 <code>C:/Users/Administrator</code>、<code>C:/Windows</code>）；「上级目录」可从任意目录逐级回到盘符根（<code>C:</code>）再到「此电脑」—— 列出真实盘符（<code>本地磁盘 (C:)</code>、带卷标的磁盘如 <code>数据盘 (D:)</code>）、总大小与可用空间，不把盘符当普通目录展示（没有上传 / 重命名 / 删除操作，也没有新建文件夹 / 上传按钮）</li>
+          <li><b>路径跳转</b>：路径框输入 <code>C:/Windows</code>、<code>C:\Windows</code> 或「此电脑」后回车直达</li>
+          <li><b>文件读写</b>：在线编辑文本文件并保存（带编辑器标题与保存按钮）；上传（可多选，带进度与完成提示）；下载（可显示进度、取消）；新建文件夹、重命名、删除文件或空目录；重名冲突与错误如实提示</li>
+          <li><b>大文件与二进制</b>：WinRM 通道读写大文件分块传输，二进制文件逐字节一致（实测 700 KB 二进制上传 / 下载一致）；单文件上限遵循传输限制（超过 64 MB 不支持在线传输）</li>
+          <li><b>传输列表</b>：上传 / 下载任务带进度条与状态（完成 / 失败），路径显示为界面友好的 Windows 路径</li>
+          <li><b>SSH / WinRM 对等</b>：两类主机在文件页签里的入口、操作列与交互一致；Windows 主机的补全（Tab）列出当前目录子项</li>
+        </ul>
+
+        <h2 id="d-ops-proc">进程 / 服务 / 端口 / 日志</h2>
+        <ul>
+          <li><b>进程</b>：按 CPU / 内存排序查看进程列表（PID、名称、用户、CPU、内存等），支持筛选与就地终止（高风险操作有确认）；SSH 与 Windows RDP 主机均可用</li>
+          <li><b>服务</b>：查看系统服务运行状态（运行中 / 停止等）、启动类型，支持筛选与启停操作</li>
+          <li><b>端口</b>：列出监听端口、协议、本地 / 对端地址与占用进程，便于确认端口冲突与异常监听</li>
+          <li><b>日志</b>：选择日志来源 / 文件，按关键字筛选、按行数查看系统与应用日志，刷新获取最新内容</li>
+        </ul>
+
+        <h2 id="d-ops-rdp">远程桌面（RDP）</h2>
+        <p>Windows 主机默认提供「远程桌面」页签：可以调用系统自带的 mstsc 打开，也可以直接在应用内打开 Web 桌面（基于 IronRDP，无需外部程序）。</p>
+        <ul>
+          <li><b>两种打开方式</b>：<b>mstsc</b> 调用系统客户端，显示 / 重定向 / 体验档位全部生效；<b>Web</b> 在应用内嵌显示桌面，适合无远程桌面客户端或希望标签页内直接操作的场景，按主机记住上次选择</li>
+          <li><b>连接目标与状态</b>：面板展示目标地址、账号、代理跳转信息、上次连接时间；连接前可先探测端口，连接中 / 已连接 / 认证失败 / CredSSP 拦截等状态清晰可见，可一键清理会话</li>
+          <li><b>显示与重定向设置</b>：分辨率与全屏、智能缩放、多屏（仅全屏生效）；剪贴板、磁盘、打印机、音频、麦克风、智能卡、串口重定向；NLA、体验档位（画质 / 平衡 / 速度）、键盘挂钩、受限管理员、远程凭据保护等按主机保存</li>
+          <li><b>Web 桌面文件传输</b>：通过剪贴板通道（CLIPRDR）在本地与远程桌面之间传文件 —— 在文件面板选择文件或直接把文件拖进桌面，文件会放入远程剪贴板并自动粘贴到远程（可关闭「自动粘贴到远程」，改为在远端手动 Ctrl+V）；在远程桌面复制文件（Ctrl+C）后，文件面板会列出这些文件并可一键下载到本机，大文件流式写盘支持超大文件</li>
+          <li><b>Web 桌面兼容画面</b>：设置里新增「兼容画面（32 位无损）」—— Web 桌面改用 32 位无损位图并关闭远程桌面编解码，适用于 Win7 等旧系统或画面花屏、颜色异常时；一般情况保持关闭更省带宽、更流畅</li>
+          <li><b>全屏</b>：Web 桌面连接后，页签行「AI 运行记录」后出现全屏图标按钮（仅图标，悬停显示全屏 / 退出全屏），点击后整个远程桌面全屏；不再在桌面顶部占一整条工具栏</li>
+          <li><b>CredSSP 与安全提示</b>：本机 CredSSP 策略拦截连接时，给出原因、修复建议与可复制的临时放行命令，也可以选择仍然连接</li>
+          <li><b>代理与跳板机</b>：RDP 主机支持经 SSH 跳板机 / SOCKS5 / HTTP CONNECT 代理访问，与数据库连接共用同一套代理配置</li>
+        </ul>
+
+        <h2 id="d-ops-ai">AI 运维助手</h2>
+        <ul>
+          <li><b>Ask 只读排查</b>：例如「nginx 为什么返回 502」，助手会读取主机信息、进程 / 端口 / 日志等只读上下文给出分析与排查步骤，不改动服务器</li>
+          <li><b>Agent 自动执行</b>：自动生成并执行命令，高风险命令（删除、重启服务、修改配置等）先停下来等你允许或拒绝，执行步骤与结果都有记录</li>
+          <li><b>运行记录</b>：每次对话生成一条「AI 运行记录」卡片，可展开查看步骤、命令与输出，支持单条删除或清空；页签行最后一页就是运行记录</li>
+          <li><b>上下文管理</b>：支持深度思考时间线、上下文用量显示、超长自动压缩摘要、消息编辑重问与复制；支持模型服务切换与月度 token 预算</li>
+          <li><b>主机上下文</b>：打开某台主机后，右侧 AI 助手自动带入当前主机；SSH 主机与 Windows RDP 主机（WinRM）都能用</li>
+        </ul>
+
+        <h2 id="d-ops-batch">批量命令与快捷命令</h2>
+        <ul>
+          <li><b>批量执行</b>：服务器工作区底部工具栏可选择多台已打开主机，批量执行快捷命令，输出按主机汇总展示</li>
+          <li><b>快捷命令库</b>：内置常用运维命令，支持收藏与自定义管理，历史命令可回看复用</li>
+          <li><b>同步输入</b>：终端页签支持把输入广播到已选中的多台主机终端（可在工具栏切换）</li>
+        </ul>
 
         <h2 id="d-api">接口测试</h2>
-<figure class="doc-shot"><a href="images/shot-api-dark.png" target="_blank" rel="noopener"><img src="images/shot-api-dark.png" alt="接口测试：请求、断言与 JSON 响应" loading="lazy" decoding="async"></a><figcaption>接口测试：Params / Headers / Body / 断言 / 提取与响应一览</figcaption></figure>
+        <figure class="doc-shot"><a href="images/shot-api-dark.png" target="_blank" rel="noopener"><img src="images/shot-api-dark.png" alt="接口测试：请求、断言与 JSON 响应" loading="lazy" decoding="async"></a><figcaption>接口测试：Params / Headers / Body / 断言 / 提取与响应一览</figcaption></figure>
         <ul>
-          <li><b>后端代理发送</b>：请求由 DevX 后端发出，不受浏览器 CORS 限制；展示状态码、耗时、响应头、响应体（JSON 自动格式化）与大小。</li>
-          <li><b>请求构造</b>：GET / POST / PUT / DELETE / PATCH / HEAD / OPTIONS；Params、Headers、JSON / XML / Raw / 表单 / 表单文件、Bearer / Basic / API Key 认证；支持 <code>{{baseUrl}}</code> 环境变量与动态变量。</li>
-          <li><b>集合、环境与历史</b>：请求按集合树组织，支持环境变量切换、历史记录回看与重发；集合与环境保存在本地库。</li>
-          <li><b>断言与变量提取</b>：对状态码、耗时、JSONPath、响应头、响应体做断言并标出通过 / 失败；用 JSONPath / 响应头 / 状态码提取变量写入环境，供后续请求引用。</li>
-          <li><b>导入与批量</b>：粘贴 cURL 一键转成请求；支持批量运行集合。</li>
-          <li><b>压测</b>：配置并发数与持续时长 / 总请求数，实时统计 QPS、成功数、P50 / P95 / P99 耗时与错误分布。</li>
-          <li><b>抓包代理</b>：一键启动本地 HTTP / HTTPS 代理（端口可设，默认 8899），安装 CA 证书后即可解密 HTTPS；抓到的请求可回放为接口请求、导出 HAR。</li>
+          <li><b>后端代理发送</b>：请求由 DevX 后端发出，不受浏览器 CORS 限制；展示状态码、耗时、响应头、响应体（JSON 自动格式化）与大小</li>
+          <li><b>请求构造</b>：GET / POST / PUT / DELETE / PATCH / HEAD / OPTIONS；Params、Headers、JSON / XML / Raw / 表单 / 表单文件、Bearer / Basic / API Key 认证；支持 <code>{{baseUrl}}</code> 环境变量与动态变量</li>
+          <li><b>集合、环境与历史</b>：请求按集合树组织，支持环境变量切换、历史记录回看与重发；集合与环境保存在本地库</li>
+          <li><b>断言与变量提取</b>：对状态码、耗时、JSONPath、响应头、响应体做断言并标出通过 / 失败；用 JSONPath / 响应头 / 状态码提取变量写入环境，供后续请求引用</li>
+          <li><b>导入与批量</b>：粘贴 cURL 一键转成请求；支持批量运行集合并查看各请求结果</li>
+          <li><b>压测</b>：配置并发数与持续时长 / 总请求数，实时统计 QPS、成功数、P50 / P95 / P99 耗时与错误分布</li>
+          <li><b>抓包代理</b>：一键启动本地 HTTP / HTTPS 代理（端口可设，默认 8899），安装 CA 证书后即可解密 HTTPS；抓到的请求可回放为接口请求、导出 HAR</li>
         </ul>
 
-        <h2 id="d-tools">常用工具</h2>
-<figure class="doc-shot"><a href="images/shot-tools-dark.png" target="_blank" rel="noopener"><img src="images/shot-tools-dark.png" alt="常用工具：JSON 格式化、校验与压缩" loading="lazy" decoding="async"></a><figcaption>常用工具：47 个工具按类分组，搜索即用</figcaption></figure>
+        <h2 id="d-tools">常用工具（47 个）</h2>
+        <figure class="doc-shot"><a href="images/shot-tools-dark.png" target="_blank" rel="noopener"><img src="images/shot-tools-dark.png" alt="常用工具：JSON 格式化、校验与压缩" loading="lazy" decoding="async"></a><figcaption>常用工具：47 个工具按类分组，搜索即用</figcaption></figure>
         <p>47 个开发日常会用到的工具，全部在本地计算，不联网、不上传任何文本：</p>
         <ul>
           <li><b>JSON 工具 · 11 个</b>：JSON 格式化 / 校验、转义与去转义、键排序、合并、JSON ↔ YAML / XML / CSV / URL 参数、转 JSON Schema、转实体类。</li>
@@ -5143,7 +5331,7 @@
         </ul>
 
         <h2 id="d-notes">笔记工作区</h2>
-<figure class="doc-shot"><a href="images/shot-notes-dark.png" target="_blank" rel="noopener"><img src="images/shot-notes-dark.png" alt="笔记工作区：笔记本、标签、笔记列表与 Markdown 预览" loading="lazy" decoding="async"></a><figcaption>笔记工作区：笔记本 / 标签 / 收藏 / 回收站，Markdown 编辑、分栏与预览</figcaption></figure>
+        <figure class="doc-shot"><a href="images/shot-notes-dark.png" target="_blank" rel="noopener"><img src="images/shot-notes-dark.png" alt="笔记工作区：笔记本、标签、笔记列表与 Markdown 预览" loading="lazy" decoding="async"></a><figcaption>笔记工作区：笔记本 / 标签 / 收藏 / 回收站，Markdown 编辑、分栏与预览</figcaption></figure>
         <ul>
           <li><b>组织方式</b>：笔记本、标签、收藏、置顶、回收站；左侧按全部 / 收藏 / 回收站 / 笔记本 / 标签筛选与排序，顶部支持标题 + 正文 + 标签全文搜索。</li>
           <li><b>Markdown 编辑</b>：编辑 / 分栏 / 预览三种模式，工具栏支持标题、加粗、斜体、删除线、行内代码、引用、列表、任务清单、表格、分割线、链接与图片插入。</li>
@@ -5170,118 +5358,17 @@
           <li><b>DDL 查看</b>：能原生取到定义的引擎直接给；Db2 / Derby 按列元数据自拼一份 —— 宁可自拼，也不让「查看 DDL」点开是空的</li>
         </ul>
 
-        <h2 id="d-install">下载与安装</h2>
-        <p>国内推荐 <a class="dlink" href="https://gitee.com/rick-works/devx/releases" target="_blank" rel="noopener">Gitee Releases</a>（直连，快）；海外网络、或个别没同步的大包（如 Linux <code>AppImage</code>），去 <a class="dlink" href="https://github.com/rick-works/devx/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 取。双击安装，开箱即用。</p>
-        <ul>
-          <li><b>Windows</b>：安装向导 <code>setup.exe</code>（推荐）、企业批量部署用 <code>.msi</code>、不想安装就用免安装 <code>portable.zip</code>（解压即用，不写注册表）</li>
-          <li><b>macOS</b>：Apple 芯片与 Intel 各一个 <code>.dmg</code>；未公证的 App 首次打开会被系统拦一次，按 DMG 里的说明到「隐私与安全性 → 仍要打开」即可，不用 sudo</li>
-          <li><b>Linux</b>：Debian / Ubuntu 用 <code>.deb</code>（带开始菜单项），其余发行版用 <code>.AppImage</code>（<code>chmod +x</code> 后直接运行）</li>
-          <li><b>四种形态同一套内核</b>：桌面客户端、浏览器打开的 Web 版、命令行 <code>devx</code>、以及给 AI 客户端用的 MCP 服务器</li>
-          <li><b>不用注册、不用云端</b>：没有账号体系，不采集使用数据；首次连接某类型数据库时才下载对应驱动</li>
-          <li><b>本地状态集中一处</b>：默认 <code>~/.devx</code>，换机器把目录搬过去就是完整迁移（详见<a class="dlink" href="#d-maintenance">数据目录与自愈</a>）</li>
-        </ul>
-        <div class="tip"><b>macOS 首次打开</b>：未公证的 App 一定会被系统拦一次 —— 点「好」之后到
-          「系统设置 → 隐私与安全性」点「<b>仍要打开</b>」即可，<b>不用 sudo、不用敲命令</b>
-          （DMG 里也附了这份说明）。想一次都不弹：<code>brew install --cask --no-quarantine rick-works/tap/devx</code>，
-          或用 <code>curl</code> 下载 —— 那个「已下载」标记是浏览器打的，换个下载方式系统就不会检查。</div>
-
-        <h2 id="d-conn">创建第一个连接</h2>
-        <ul>
-          <li>左侧树点「<b>新建连接</b>」，选类型，填主机 / 端口 / 库 / 账号口令；文件型数据库（SQLite / DuckDB / H2 / Derby）直接选文件或目录</li>
-          <li><b>口令不回显</b>：保存后再打开只显示「已保存，留空不改」——留空表示沿用旧密码，不是清空</li>
-          <li><b>分组 / 颜色 / 环境</b>：连接可按分组收纳，支持自定义颜色；环境标记里选「生产」就获得 PROD 红徽章与全套写保护</li>
-          <li><b>SSH 隧道</b>：跳板机支持口令或私钥（私钥可带 passphrase），端口默认 22 —— 数据库只在跳板机内网可达时用它；主机公钥走 <code>~/.ssh/known_hosts</code> 加应用自己的钉扎记录，指纹变了会拒绝而不是静默连上</li>
-          <li><b>连接级超时</b>：默认连接 10s / 读 600s / 写 300s，字符集 UTF-8，都可按连接单独调；连接数上限也按连接配（默认由程序自适应）</li>
-          <li><b>手改连接串</b>：需要塞特殊参数时可直接写完整 JDBC URL，覆盖默认拼接；驱动是否就绪、下载进度都显示在弹窗底部，缺驱动时先下完再测</li>
-          <li><b>测试连接</b>：先测再存；打开连接时只用一次「列库」请求验证连通，失败才回头取具体原因（不再额外多打一次握手）</li>
-          <li><b>首次连接也快</b>：客户端自带 JVM 名字解析器，驱动不必再对服务端 IP 反解主机名 —— 这段空等实测从 4.5 秒降到约 0.1 秒；域名与 IP 连接走同一套，内网域名照常解析</li>
-        </ul>
-
-        <h2 id="d-sql">执行第一条 SQL</h2>
-        <pre><code>-- 光标在这条语句内时，Ctrl+Enter 只执行这一条
-SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
-        <ul>
-          <li>语句里的 <code>:name</code> 变量从变量库取值：有默认值直接执行，缺的才弹窗补填（见<a class="dlink" href="#d-vars">模板变量</a>）</li>
-          <li>多语句脚本自动分块执行，每段独立计时</li>
-        </ul>
-
-        <h2 id="d-clients">四种用法：桌面 / Web / CLI / MCP</h2>
-        <p>四个入口共用<b>同一个内核、同一份本地数据</b>（默认 <code>~/.devx</code>）：连接与设置改一处四端都看得见，可以同时开着跑。安装包把它们放在同一目录，共用一份 <code>jre/</code> 与 <code>agents/</code>。</p>
-        <pre><code>devx-desktop.exe   桌面版（双击）
-devx-web.exe       浏览器版
-devx.exe           命令行
-devx-mcp.exe       给 AI 客户端的 MCP 服务器</code></pre>
-
-        <p><b>桌面版</b>：双击 <code>devx-desktop.exe</code>，开始菜单里也有入口。内置内核，端口自动挑 20361 附近，不需要任何参数。</p>
-
-        <p><b>Web 版</b>：先进入安装目录再启动 —— <code>--dist</code> 是相对路径：</p>
-        <pre><code>cd D:\app\DevX
-.\devx-web.exe --port 8787 --dist web</code></pre>
-        <ul>
-          <li>浏览器打开 <code>http://127.0.0.1:8787</code>；要让局域网访问再加 <code>--host 0.0.0.0</code></li>
-          <li><b>别用 20361</b>：那是桌面版的地盘，两边抢同一个端口只会互相添乱</li>
-          <li><code>--dist web</code> 必须带：默认值是 <code>./frontend/dist</code>（开发时的仓库路径），装好的目录里没有它，漏了就是整站 404</li>
-        </ul>
-
-        <p><b>CLI</b>：把安装目录加进 PATH（<code>setx PATH "$env:PATH;D:\app\DevX"</code>），之后在任意位置可用。</p>
-        <pre><code>devx status                 # 环境、连接数、驱动、安全开关
-devx types                  # 支持的数据源类型
-devx conn list              # 连接清单
-devx test --conn 测试        # 自检（耗时 + 版本）
-devx tables --conn 测试      # 表 / 视图（--refresh 绕过缓存）
-devx columns --conn 测试 --table orders   # 表结构
-devx query --conn 测试 --sql "select 1"   # 执行 SQL
-devx query --conn 测试 --file q.sql --json  # 读文件、JSON 输出
-devx history --limit 20     # 查询历史
-devx setting list           # 读写设置</code></pre>
-        <ul>
-          <li><b>退出码固定</b>：0 成功、2 连接不存在、3 参数或 SQL 非法、4 被安全策略拦下、5 超时、130 取消 —— 脚本可以直接分支处理</li>
-          <li><code>--password</code> 会留在命令历史里，日常查询用已保存的连接名</li>
-        </ul>
-
-        <p><b>MCP</b>：走 stdio，本身不用手动启动，配给支持 MCP 的 AI 客户端即可。</p>
-        <pre><code>{ "mcpServers": { "devx": { "command": "D:\\app\\DevX\\devx-mcp.exe" } } }</code></pre>
-        <ul>
-          <li>默认<b>只读</b>；要放开写入给命令加 <code>--allow-write</code>（仍受只读连接、生产保护与危险语句拦截约束）</li>
-          <li>工具清单：列连接、列类型、列表 / 视图、搜表、看表结构、执行查询、取消查询、查询历史、服务器信息</li>
-          <li>Codex 写进 <code>~/.codex/config.toml</code>：<code>[mcp_servers.devx]</code> 加一行 <code>command = 'D:\app\DevX\devx-mcp.exe'</code></li>
-        </ul>
-
-        <div class="tip"><b>不用装 JDK</b>：自带的 <code>jre/</code> 会被四个端自动采用（版本 ≥17 才用）；只有把 exe 挪出安装目录、或想指定别的运行时，才需要设 <code>DEVX_JAVA</code>。</div>
-
-        <h2 id="d-mcp">MCP 服务（给 AI 客户端用）</h2>
-        <p>DevX 除了自带 AI 助手，还能把「连接 + 查库」这两件事以 <b>MCP（Model Context Protocol）</b>工具的形式交给外部 AI 客户端：Claude Desktop、Cursor、Codex 都能直接查你本地的库。走的是 stdio，不监听端口，也不需要联网中转。</p>
-        <p>在客户端的 MCP 配置里加一段即可（<code>command</code> 换成你自己的安装路径，客户端内可一键复制）：</p>
-<pre><code>{ "mcpServers": { "devx": { "command": "&lt;DevX 安装目录&gt;/devx-mcp.exe" } } }</code></pre>
-        <p>Codex 写在 <code>~/.codex/config.toml</code>：<code>[mcp_servers.devx]</code> + <code>command = '...'</code>。重启客户端后，AI 就能看到下面这 10 个工具：</p>
-        <ul>
-          <li><code>devx_list_connections</code> 列出已配置的连接（不含口令），拿到 id 给其它工具用</li>
-          <li><code>devx_list_types</code> 列出支持的数据源类型与运行时能力</li>
-          <li><code>devx_list_databases</code> 列出连接上的库；连接已绑库时附带模式清单</li>
-          <li><code>devx_list_tables</code> 列出某个库下的表与视图（未绑库时必须带上库名）</li>
-          <li><code>devx_search_tables</code> 按关键字模糊搜表 / 视图，最多 50 条</li>
-          <li><code>devx_describe_table</code> 看表结构：列名、类型、可空、主键、默认值</li>
-          <li><code>devx_execute_query</code> 执行 SQL；默认只读，行数与超时受设置页限制</li>
-          <li><code>devx_cancel_query</code> 用 executionId 取消正在跑的查询</li>
-          <li><code>devx_list_history</code> 看近期查询历史（含失败与取消）</li>
-          <li><code>devx_server_info</code> 看服务版本、AI 写入 / 生产保护等开关状态</li>
-        </ul>
-        <ul>
-          <li><b>默认只读</b>：要写数据得给进程加 <code>--allow-write</code>，加上之后仍然受「只读连接 / 生产保护 / 危险语句拦截」三道闸门约束，开关在 <a class="dlink" href="#d-settings">设置 → 安全与会话</a></li>
-          <li><b>命中脱敏规则的列</b>返回摘要或密文，并标出 <code>maskedColumns</code>，见 <a class="dlink" href="#d-mask">数据脱敏</a></li>
-          <li><b>改完立即生效</b>：设置页的「默认连接 / 默认库 / 单次最大行数（默认 2000）/ 默认超时（默认 30 秒）/ 三类工具开关」存在后端，MCP 壳每次调用现读，不用重启客户端</li>
-        </ul>
-
         <h2 id="d-editor">SQL 编辑器</h2>
-<figure class="doc-shot"><a href="images/shot-sql-dark.png" target="_blank" rel="noopener"><img src="images/shot-sql-dark.png" alt="SQL 编辑器：补全、格式化、分块执行，结果与行数耗时并列" loading="lazy" decoding="async"></a><figcaption>SQL 编辑器：补全、格式化、分块执行，结果与行数耗时并列</figcaption></figure>
+        <figure class="doc-shot"><a href="images/shot-sql-dark.png" target="_blank" rel="noopener"><img src="images/shot-sql-dark.png" alt="SQL 编辑器：补全、格式化、分块执行，结果与行数耗时并列" loading="lazy" decoding="async"></a><figcaption>SQL 编辑器：补全、格式化、分块执行，结果与行数耗时并列</figcaption></figure>
         <ul>
           <li><b>上下文补全</b>：按光标位置提示表 / 列 / 关键字，库结构变更后实时刷新；补全只在需要时弹，不打断输入</li>
           <li><b>分块执行</b>：光标停在哪条语句就只跑哪条；有选区跑选区；「执行全部」按分号切块依次跑，<b>每段独立计时</b>，慢在哪一段一眼看出</li>
-          <li><b>格式化</b>：整篇或仅选中段一键整理，方言按当前连接自动识别</li>
+          <li><b>格式化</b>：整篇或仅选中段一键整理，方言按当前连接自动识别；格式化会保留命名的 <code>:params</code></li>
           <li><b>批量改写</b>：选中段转大写 / 转小写 / 压成一行；把选中的多行值复制成 <code>IN ('a','b',…)</code> 列表</li>
           <li><b>执行历史</b>：语句、目标库、耗时、成功与否都留在本地，下拉一键回填；首页还给近 7 天趋势</li>
           <li><b>停止执行</b>：长查询一键取消，不等超时；取消后如实说明是「已取消」而不是「失败」</li>
           <li><b>多脚本页签</b>：一个窗口开多份脚本，各自记录所属连接；换连接不会把别的脚本也切走</li>
+          <li><b>事务模式 / 模板变量 / 片段库</b>：分别见下方同名小节</li>
         </ul>
 
         <h2 id="d-scripts">脚本管理</h2>
@@ -5303,8 +5390,212 @@ devx setting list           # 读写设置</code></pre>
           <li><b>结果表格</b>：刷新 <code>F5</code>、保存改动 <code>Ctrl+S</code>、加行 <code>Alt+Insert</code>、删行 <code>Ctrl+Delete</code>、回退 <code>Ctrl+Shift+Z</code>、向下填充 <code>Ctrl+D</code>、清空单元格 <code>Delete</code>、自适应列宽 <code>Alt+Shift+A</code></li>
         </ul>
 
+        <h2 id="d-grid">结果表格与数据编辑</h2>
+        <figure class="doc-shot"><a href="images/shot-table-dark.png" target="_blank" rel="noopener"><img src="images/shot-table-dark.png" alt="表数据浏览：高级搜索、列类型提示、分页与导出" loading="lazy" decoding="async"></a><figcaption>表数据浏览：搜索、分页与导出</figcaption></figure>
+        <ul>
+          <li><b>虚拟滚动</b>：百万行丝滑滚动不卡顿，单元格完整内容悬浮查看；列宽可一键自适应（<code>Alt+Shift+A</code>）</li>
+          <li><b>双击改值</b>：改动先进缓冲、不立刻发请求；底栏汇总「改了几行」，确认后一次批量提交，<code>Ctrl+Z</code> 可逐步回退</li>
+          <li><b>行操作</b>：<code>Alt+Insert</code> 加行、<code>Ctrl+Delete</code> 删行、<code>Ctrl+D</code> 把上一格的值向下填充、<code>Delete</code> 清空单元格</li>
+          <li><b>快照守卫</b>：翻页或重跑后行号基准变了，旧缓冲自动作废并提示「缓冲已失效」—— 宁可让你重改一次，也不改错行</li>
+          <li><b>联表编辑</b>：JOIN 结果要改哪张表由你指定，工具不替猜列归属；带主键的表优先用主键定位，没有主键才全列匹配</li>
+          <li><b>行数上限与超时</b>：默认不限制返回行数（<code>0</code> = 不限），可在设置里收到 100 ~ 100000 行；单语句超时默认 300 秒、可调 1 ~ 600 秒</li>
+          <li><b>响应压缩</b>：大结果集压缩后传输（实测 4.2 MB → 233 KB），总数异步统计，不阻塞首屏</li>
+          <li><b>复制为</b>（选中后右键）：CSV / JSON / Markdown / <b>IN (...)</b> / INSERT / UPDATE / DELETE —— 选一列直接得到 <code>IN (\n  'a',\n  'b'\n)</code>，字符串按目标方言转义，不用再手工补引号</li>
+        </ul>
+
+        <h2 id="d-tx">事务模式</h2>
+        <ul>
+          <li>工具栏点「<b>事务</b>」开启：本会话所有写语句不再自动提交，<b>编辑器独占这条会话</b>，别的页签借不走</li>
+          <li>事务内修改自己随时可查，其他会话看不到 —— 先改、先自查，再决定</li>
+          <li>满意「<b>提交</b>」落地；不满意「<b>回滚</b>」全部消失，什么都没发生</li>
+          <li>关页签 / 关窗口时若有未提交改动，先弹窗确认；关闭事务模式本身也会先回滚，不会把半截改动留在库里</li>
+          <li>开启 / 提交 / 回滚都进执行审计，事后能查到「谁在什么时候开的、滚没滚」</li>
+          <li><b>适用范围</b>：走 JDBC 宿主的引擎都支持；SQLite 没有会话级事务，按钮直接不渲染（点了也不会有反应的地方，我们选择不显示）</li>
+        </ul>
+
+        <h2 id="d-browser">对象浏览器</h2>
+        <figure class="doc-shot"><a href="images/shot-browser-dark.png" target="_blank" rel="noopener"><img src="images/shot-browser-dark.png" alt="对象浏览器：连接 → 数据库 → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件，按引擎层级展开" loading="lazy" decoding="async"></a><figcaption>对象树：连接 → 数据库 → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件</figcaption></figure>
+        <ul>
+          <li><b>层级按引擎来</b>：连接 → 数据库 → Schema → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件；有 Schema 层的引擎（PostgreSQL、SQL Server、Oracle、Db2）多展开一层，没有的不会凭空造一层</li>
+          <li><b>懒加载 + 悬停预取</b>：鼠标在某条连接上停一下，后台先把下次要用的库清单取好并缓存，点箭头时立刻出库名 —— 展开不再是「转圈等握手」</li>
+          <li><b>右键按对象给动作</b>：表——查看数据 / 查看 DDL / 编辑结构 / 重命名 / 删除 / 查看 ER 图；库——新建查询 / 查看 ER 图；存储过程——执行（自动开脚本填好 CALL，参数按名字生成 <code>:变量</code> 占位符，执行时走模板变量弹窗取值）/ 查看定义 / 编辑；其余例程——查看定义 / 转 ALTER 编辑；用户——编辑 / 授权</li>
+          <li><b>拖对象名进编辑器</b>：按住树上的表 / 视图 / 存储过程 / 函数 / 触发器等节点拖进 SQL 编辑器，松手即写入光标处（有选区则替换选区），省掉手敲名字拼错的机会；双击仍是打开数据预览</li>
+          <li><b>大库不迷路</b>：右上「对象搜索」跨整个连接按名字找表 / 视图 / 存储过程，直接定位到树节点</li>
+        </ul>
+
+        <h2 id="d-designer">表结构与对象</h2>
+        <figure class="doc-shot"><a href="images/shot-designer-dark.png" target="_blank" rel="noopener"><img src="images/shot-designer-dark.png" alt="编辑表结构：字段定义逐列可改，改动实时生成 ALTER 预览" loading="lazy" decoding="async"></a><figcaption>编辑表结构：字段定义逐列可改，下方实时生成 ALTER</figcaption></figure>
+        <ul>
+          <li><b>字段表直接改</b>：字段名、类型、长度 / 精度、可空、默认值、注释、索引，改完在下方实时生成 <code>ALTER</code> 语句</li>
+          <li><b>先预览再执行</b>：生成的是完整脚本（改类型 / 加列 / 删列 / 改默认值 / 改注释 / 重建索引），确认无误才落库</li>
+          <li><b>改动有标记</b>：修改行、新增行各自高亮，选中行整行染蓝，长表也不会改错行</li>
+          <li><b>对象编辑</b>：视图、存储过程、函数、触发器、事件右键「编辑」，取回定义转成 <code>ALTER</code> 送进编辑器（按连接方言自动格式化）；取不到定义时如实说「未能获取」，不塞一段猜的模板</li>
+          <li><b>新建对象</b>：新建表、新建索引、新建视图 / 触发器 / 过程都是表单先行 —— 填完先看生成的 DDL，确认再执行</li>
+          <li><b>索引单独一页</b>：增删索引字段、改唯一性与索引名，改动同样进 <code>ALTER</code> 预览；重建索引在支持的引擎上给可执行语句</li>
+          <li>不支持的能力（如部分引擎的字段改名、表选项）会置灰并说明原因，不让人填完才报错</li>
+        </ul>
+
+        <h2 id="d-users">用户与权限</h2>
+        <figure class="doc-shot"><a href="images/shot-users-dark.png" target="_blank" rel="noopener"><img src="images/shot-users-dark.png" alt="用户与权限：用户清单、超级用户标记，编辑 / 授权 / 删除就地操作" loading="lazy" decoding="async"></a><figcaption>用户与权限：清单与就地操作</figcaption></figure>
+        <ul>
+          <li><b>按引擎适配</b>：MySQL / PostgreSQL / SQL Server / Oracle / ClickHouse / Doris / H2 等给出各自的用户与角色清单；外部认证的引擎（Db2、Derby）如实提示不可在这里管理，而不是给一张空表</li>
+          <li><b>增删改都在界面上</b>：新建用户 / 角色、改密码、删除，语句由方言生成；删除前提示会影响哪些对象</li>
+          <li><b>分层权限矩阵</b>：全局、服务器、数据库、Schema、表、例程按引擎实际层级出现（SQL Server 的 Schema 级与对象级各占一页），一格一个权限</li>
+          <li><b>勾选即预览差量</b>：底部 SQL 预览只显示「这一次改动」的 <code>GRANT</code> / <code>REVOKE</code>，取消勾选立刻变成对应撤销语句 —— 不是把全量权限重发一遍</li>
+          <li><b>只提交变化</b>：点「保存修改」只发差异部分，没动过的授权不受影响；保存后立即重新读取，界面里看到的就是库里现在的状态</li>
+          <li><b>一个都不隐身</b>：读回来的权限名即使不在预置清单里，也会作为一列显示并可取消 —— 宁可多显示一格，也不让某条授权在界面上「看不见」</li>
+        </ul>
+
+        <h2 id="d-monitor">服务监控</h2>
+        <figure class="doc-shot"><a href="images/shot-monitor-dark.png" target="_blank" rel="noopener"><img src="images/shot-monitor-dark.png" alt="服务监控：连接数、QPS、命中率与会话清单" loading="lazy" decoding="async"></a><figcaption>服务监控：会话与实时指标</figcaption></figure>
+        <ul>
+          <li><b>服务监控</b>：当前会话、锁等待与库级指标集中显示，可疑会话可就地终止；覆盖 MySQL / MariaDB / PostgreSQL / 金仓 / SQL Server / ClickHouse / Doris，其余引擎如实返回「不支持 + 原因」</li>
+          <li><b>备份 / 还原</b>：按引擎原生工具导出与恢复（默认值、字符集、对象范围可配），进度与逐行日志在任务中心；失败时日志里能直接看到是哪一句报的错（详见<a class="dlink" href="#d-backup">备份与还原</a>）</li>
+          <li><b>生成测试数据</b>：按列类型批量造数（数值、字符串、日期各按类型生成），写进临时表或指定表，压测不用等业务造数（详见<a class="dlink" href="#d-testdata">生成测试数据</a>）</li>
+          <li><b>对象搜索</b>：不用一层层展开，直接在整个连接里搜表 / 视图 / 存储过程，按名字模糊匹配并定位到树节点</li>
+          <li><b>表数据与 DDL 速看</b>：右键「查看数据」直接出结果表格、「查看 DDL」出建表语句，不用先开编辑器写 SQL</li>
+        </ul>
+
+        <h2 id="d-vars">模板变量</h2>
+        <p>把重复查询变成填空题：SQL 里写 <code>:name</code> 占位符，变量集中在工具条「变量」按钮里管理（名称 / 默认值 / 备注 / 类型），编辑器里打 <code>:</code> 直接从变量库补全。</p>
+        <pre><code>SELECT * FROM orders
+WHERE dt = :dt AND org = :org;</code></pre>
+        <ul>
+          <li><b>有默认值不打扰</b>：执行时变量库里有默认值的变量自动套用，不弹窗；缺的才弹窗补填，填过的值<b>自动存入变量库</b>，下次同变量不再询问</li>
+          <li><b>怎么认变量</b>：<code>:name</code>（字母 / 下划线开头，大小写不限，可含数字 / 下划线，匹配不区分大小写）；字符串字面量里的冒号不误判（<code>'12:30'</code> 安全），PostgreSQL 的 <code>::type</code> 类型转换也不会被当成变量</li>
+          <li><b>类型感知字面量</b>：变量库可指定 <code>string / number / bool</code>，或按 <code>:var</code> 前的列元数据与输入形态自动判断；<code>NOW()</code> / <code>NULL</code> / 函数原样写入，数字按数值落地，IN 列表逐个转换，MySQL / MariaDB / Doris / ClickHouse 字符串字面量自动处理反斜杠</li>
+          <li><b>全局生效</b>：变量库存本机，所有脚本页签共用；弹窗里留空的变量拒绝执行，不会悄悄塞一个空串进 SQL；同一个变量在语句里出现多次，用的是同一个值</li>
+        </ul>
+
+        <h2 id="d-snippets">SQL 片段库</h2>
+        <ul>
+          <li>选中 SQL → 右键「保存片段」，命名保存（没选中就存全文）；不给名字时默认取首行前 30 字 —— 下拉里的「存为片段」按钮已去掉，同一个动作不留两个入口</li>
+          <li>跨会话保留，最多 100 条；点顶部「片段」看列表，或右键「插入片段 »」挑一条：有选区就替换选区，否则插到光标处；「清空片段」在同个子菜单里</li>
+          <li>存在本机浏览器存储里，不跟随数据目录迁移 —— 换机器请用「导出」带走数据，或把常用 SQL 存成脚本页签</li>
+        </ul>
+
+        <h2 id="d-pivot">数据透视</h2>
+        <ul>
+          <li>结果表格里框选区域 → 一键汇总：<b>计数 / 求和 / 均值 / 最小值 / 最大值</b>，指标列只列数值列，不会让你对着字符串点「求和」</li>
+          <li>按列分组透视、按指标排序、TOP-N 只看前 10 / 20 / 50 / 100 组，再点开组看明细</li>
+          <li><b>纯前端计算</b>：直接用已经取回的结果集在浏览器里累加，不再发 SQL、不占数据库资源 —— 分析一份刚查出来的数据，不会因此多压一次线上库</li>
+          <li>分组结果最多保留 2000 组、下钻明细取前 10 列：超过就明确告诉你被截断，而不是悄悄少显示几行</li>
+        </ul>
+
+        <h2 id="d-quality">数据质量</h2>
+        <p>在首页「数据工具」点「质量规则 / 质量分析」，或从顶栏「数据治理」进同一个弹窗（页签：敏感数据 / 数据容量 / 质量规则 / 质量分析 / 巡检），顶部统一选「数据源 → 库 → 模式」。</p>
+        <ul>
+          <li><b>16 种内置规则</b>：非空、非空白、唯一、枚举、最大长度、最小长度、数值范围、格式、正则、空值率、常量列、空列、邮箱、手机号（11 位）、身份证（18 位）、银行卡（16~19 位数字）</li>
+          <li><b>质量规则</b>：先选表（自动载入已存规则）→「生成建议」让 AI 按列类型与字段名产出草稿，或手动「添加规则」；每条可设启用开关、字段、规则类型与参数、等级（高 / 中 / 低）、业务说明</li>
+          <li><b>质量分析</b>：范围可选全部已配置规则的表或单表；「开始分析」逐表扫描并显示 <code>[i/n] 正在分析 …</code>，可取消（当前表跑完就停）；结果给综合得分、通过 / 失败 / 异常 / 跳过的统计，以及每张表一行状态（存在问题 / 全部通过 / 已跳过 / 不支持 / 异常 / 未配置规则）</li>
+          <li><b>能导出</b>：「数据质量报告」导出 Excel 或 CSV（逐表逐规则明细，含违规行数）；「错误数据明细」按表看违规行，当前页或全部都能导，文件名带表名</li>
+        </ul>
+
+        <h2 id="d-compare">数据对比与传输</h2>
+        <figure class="doc-shot"><a href="images/shot-compare-dark.png" target="_blank" rel="noopener"><img src="images/shot-compare-dark.png" alt="结构与数据对比：源目标并排选库，差异逐项列出" loading="lazy" decoding="async"></a><figcaption>结构与数据对比：差异逐项列出</figcaption></figure>
+        <ul>
+          <li><b>对比三种口径</b>：只比结构、只比数据，或两者一起比；结构差异细到类型 / 长度 / 可空 / 默认值 / 主键 / 索引 / 外键</li>
+          <li><b>数据对比</b>：以主键 / 唯一键为基准逐行比，差异样本可调（10 ~ 500 行）；单侧最多约 200 万行参与，二进制列自动排除避免误判</li>
+          <li><b>传输对象</b>：表、视图、函数、存储过程、触发器、事件一次勾选；先出计划（目标端要建什么、写多少行）再执行</li>
+          <li><b>三种写入模式</b>：直接插入 <code>insert</code>、清空后插入 <code>truncate_insert</code>、按主键合并 <code>upsert</code>（引擎原生 upsert 可用时走原生，否则退化为「查后写」两段式）</li>
+          <li><b>同实例走直拷</b>：源与目标在同一实例时，直接让数据库自己 <code>insert into … select …</code>，数据根本不经过客户端 —— 20 万行 6 列实测 <b>6 秒</b>，走客户端管道是 239 秒</li>
+          <li><b>跨实例也能快</b>：自动按行数分片、多连接并发、传输链路压缩，同一份数据 239 秒 → <b>35 秒</b>；并发数、分片数、行 / 字节限速都可调</li>
+          <li><b>按表加过滤条件</b>：同一批对象里，可以给某张表单独写 <code>where</code> 只搬一部分数据（按表名给条件）</li>
+          <li>跨环境同步（开发 → 测试 → 生产）不用再手工拼脚本，生产连接上的写入仍受 PROD 保护；中途取消会真的停下两端，不会「界面说停了、服务端还在写」</li>
+        </ul>
+
+        <h2 id="d-export">导出与导入</h2>
+        <figure class="doc-shot"><a href="images/shot-sync-dark.png" target="_blank" rel="noopener"><img src="images/shot-sync-dark.png" alt="数据传输：源与目标配对，四步选对象、选项与替换" loading="lazy" decoding="async"></a><figcaption>数据传输：源目标配对与四步向导</figcaption></figure>
+        <ul>
+          <li><b>导出格式</b>：CSV / Excel / JSON；整库转储与脚本导出还提供 <b>INSERT / UPDATE / DELETE 语句</b>与纯 <b>DDL</b>，直接把数据变成可回放的 SQL</li>
+          <li><b>导出没有行数上限</b>：后端自己分页（每批 5 万行）往外写，几十万行的表也是后台稳稳跑完，不会因为「一次查太多」被内存拖死</li>
+          <li><b>整库转储</b>：CSV / Excel / JSON 一律打包成 zip（一个表一个文件），SQL 类输出直接给一个 <code>.sql</code></li>
+          <li><b>导入</b>：CSV / JSON / Excel，按目标列类型转换（日期、数值、空值各按类型处理），每批写 200 行；单文件上限 256 MB，老式 <code>.xls</code> 明确不支持并提示另存为 <code>.xlsx</code></li>
+          <li><b>长任务后台跑</b>：导出 / 整库转储 / 导入各自是独立任务，关窗口不中断，进度与日志在任务中心，完成有系统通知</li>
+          <li><b>产物不占盘</b>：导出文件落在系统临时目录，取回后即删</li>
+          <li><b>导出也能脱敏</b>：设置 →「数据脱敏」里打开「数据导出」后，命中规则的列写进文件时就是摘要 / 密文（生成 UPDATE / DELETE 脚本时主键列保持原文，否则语句定位不到行）</li>
+        </ul>
+
+        <h2 id="d-backup">备份与还原</h2>
+        <p>库级备份 / 还原直接在客户端里点出来：调各数据库<b>官方原生的导出导入工具链</b>（mysqldump、pg_dump / pg_restore 等），格式与官方一致，不造私有轮子。</p>
+        <ul>
+          <li><b>入口</b>：连接（或库）右键 → 备份 / 还原，选目标与范围后开始；任务进任务中心，可以后台跑、完成后系统通知</li>
+          <li><b>大文件稳</b>：备份边收边写落盘，不再整块塞进内存；中途失败或取消不会留下半截的"假成功"文件</li>
+          <li><b>取消是真取消</b>：界面点了停止，后台的 dump / restore 进程跟着停，不会"界面显示已取消、进程还在偷偷跑完"</li>
+          <li><b>还原有护栏</b>：还原会覆盖目标库数据 —— 生产连接默认拦截，与全局安全护栏同一套口径；执行前想清楚，或临时关闭护栏</li>
+          <li><b>前提</b>：本机装有对应数据库的 dump / restore 命令行工具（连接时驱动装的是 JDBC 包，不含这些工具）</li>
+        </ul>
+
+        <h2 id="d-testdata">生成测试数据</h2>
+        <p>建好表结构却没数据可玩？按表结构批量生成贴近真实的测试数据：行数你来定，每列的取值规则你来挑，写进目标表让联调、演示、性能测试立刻有东西可查。</p>
+        <ul>
+          <li><b>按列定制规则</b>：整数 / 小数给区间，字符串给长度、枚举集合或正则，日期给时间窗，还有自增序列与"从字典里挑"的枚举列 —— 类型与列约束（NOT NULL、唯一）自动对齐表结构</li>
+          <li><b>行数自己定</b>：从几十行冒烟到几十万行压测都行；大批量分批写入，进度在任务中心可见</li>
+          <li><b>写入前看得到</b>：生成的数据先预览再落地；目标表已有的数据不会被清掉，新行是追加进去的</li>
+          <li><b>护栏照常</b>：往生产连接灌数据默认拦截；给测试库灌之前确认连接的环境标记没标错</li>
+        </ul>
+
+        <h2 id="d-er">ER 关系图</h2>
+        <figure class="doc-shot"><a href="images/er-diagram-dark.png" target="_blank" rel="noopener"><img src="images/er-diagram-dark.png" alt="ER 关系图：按命名约定与真实外键推断表间关系" loading="lazy" decoding="async"></a><figcaption>ER 关系图：真实外键优先，命名推断标明置信度</figcaption></figure>
+        <ul>
+          <li>库节点右键「查看 ER 图」：按命名约定（<code>_id</code> / <code>_no</code> / <code>_code</code> 等）与真实外键推断表间关系，没有外键的库也能画出骨架</li>
+          <li><b>两种来源分开标</b>：真实外键优先，命名推断的连线标明置信度 —— 图好看不等于关系成立，哪条是猜的写清楚</li>
+          <li><b>纯规则推断，不消耗模型</b>：这一步不调 AI、零 token，任何时候都能开</li>
+          <li>自动布局（从左到右分层）后可拖拽表卡片、滚轮缩放、空白处平移、按表 / 列搜索高亮</li>
+          <li>一键导出 PNG / SVG，直接贴进设计文档；导出用固定亮色配色，深色主题下截图也不会糊成一片</li>
+        </ul>
+
+        <h2 id="d-tasks">任务中心</h2>
+        <figure class="doc-shot"><a href="images/shot-tasks-dark.png" target="_blank" rel="noopener"><img src="images/shot-tasks-dark.png" alt="任务中心：数据传输与对比的历史任务、耗时与状态" loading="lazy" decoding="async"></a><figcaption>任务中心：历史任务与耗时</figcaption></figure>
+        <p>凡是「跑起来要等」的活都进任务中心：导出、导入、整库转储、数据对比、数据传输、备份 / 还原、生成测试数据。</p>
+        <ul>
+          <li><b>后台执行</b>：关掉弹窗、切到别的页签都不会中断；完成后系统通知，失败给原因</li>
+          <li><b>进度与日志实时刷新</b>：任务阶段（准备 / 读取 / 写入 / 收尾）、已处理行数、速率都能看到；任务日志最多保留 4000 行，够定位一次失败</li>
+          <li><b>可停止</b>：中途取消会真的停掉源端与目标端，不会「界面说停了、服务端还在跑」；取消后如实标为「已取消」，不报成写入失败</li>
+          <li><b>产物可下载，也可丢弃</b>：导出产物落在系统临时目录，取回后即删；过期自动清理</li>
+          <li><b>终态记录有上限</b>：结束的任务保留 30 分钟供查看，快照文件只留最新 500 份 —— 任务中心不会变成第二个垃圾场</li>
+        </ul>
+
+        <h2 id="d-mask">数据脱敏</h2>
+        <p>同一个库，人要看得见原文，AI 和导出不该看见。脱敏在<b>出口</b>上做，不动库里的数据。</p>
+        <ul>
+          <li><b>四个出口各自开关</b>：AI 上下文与智能体（样例行 + 智能体查回的结果）、MCP 客户端（外部 AI 工具查到的数据）、结果表格（只影响显示，复制与编辑仍是原文）、数据导出（CSV / Excel / JSON / SQL）；默认全关</li>
+          <li><b>五种处理方式</b>：MD5（32 位）、SHA-256（64 位）、AES 加密、全遮 <code>***</code>、只留后 4 位；AES 密钥可改口令、可随机生成</li>
+          <li><b>规则按「连接 + 库」分组</b>：每条 = 模式（有 schema 层的引擎才有）/ 表 / 列（支持 <code>*</code> 通配，如 <code>*_phone</code>）/ 处理方式 / 备注</li>
+          <li><b>常见敏感列一键加入</b>：手机号、身份证、邮箱、密码、token、secret、银行卡号等预设</li>
+          <li><b>边界说清楚</b>：库里的数据一个字节都不改；表名、列名、注释和 SQL 里手写的字面量不脱敏 —— 脱的是「查出来的值」</li>
+        </ul>
+
+        <h2 id="d-security">安全护栏</h2>
+        <ul>
+          <li><b>PROD 保护默认开启</b>：标注为生产的连接，<b>所有改动数据或结构的操作</b>（执行脚本、改表、编辑数据、导入 / 同步 / 还原）默认一律拦下，查询不受影响；开发 / 测试 / 未标注的库照常，确需临时改生产可一键关闭</li>
+          <li><b>PROD 标记全程外显</b>：页签、连接下拉、对象树都带红色徽章，连错库这件事从源头消失</li>
+          <li><b>写操作二次确认</b>：INSERT / UPDATE / DELETE、DROP / TRUNCATE 执行前先预览影响，确认才走</li>
+          <li><b>超时与行数预算</b>：单语句超时默认 300 秒（可调 1 ~ 600），返回行数默认不限（可收到 100 ~ 100000）；误点 <code>SELECT *</code> 也不会把客户端拖死</li>
+          <li><b>AI / MCP 通道默认只读</b>：两层锁 —— 语句分类先拒，内核的 AI 通道闸门再拒一次；已递 SQL 的 AI 请求要动数据，只能生成变更单等你批准</li>
+          <li><b>全程审计</b>：执行过的语句、事务动作、AI 调用都留痕，可查可导出（见<a class="dlink" href="#d-audit">执行审计</a>）</li>
+        </ul>
+
+        <h2 id="d-audit">执行审计</h2>
+        <ul>
+          <li><b>每条语句自动留痕</b>：语句、连接与库、返回行数、耗时、成功与否、错误码、执行时间、来源（界面 / 任务 / AI），都写进本地元数据库</li>
+          <li><b>事务动作同样留痕</b>：开启 / 提交 / 回滚各一条记录，事后能查到「谁在什么时候开的、滚没滚」</li>
+          <li><b>AI 调用单独记账</b>：时间、类型、提问原文写进独立的 AI 审计表 —— 与查询历史分开，既方便排查「AI 到底问了什么」，也不会混进 SQL 历史</li>
+          <li><b>保留策略可配</b>：按条数（<code>history.maxEntries</code>）或天数（<code>history.retentionDays</code>）自动裁剪，默认都是 0 = 不自动删；审计级别默认记录全部</li>
+          <li><b>看得见的地方</b>：编辑器内的执行历史下拉、首页近 7 天趋势图、设置页的日志与「清空日志」（清空会同时清掉查询历史与 AI 审计）</li>
+        </ul>
+
+        <h2 id="d-drivers">驱动管理</h2>
+        <figure class="doc-shot"><a href="images/shot-drivers-dark.png" target="_blank" rel="noopener"><img src="images/shot-drivers-dark.png" alt="驱动管理：按连接类型下载 JDBC 驱动，可上传自有版本" loading="lazy" decoding="async"></a><figcaption>驱动管理：按需下载与上传</figcaption></figure>
+        <ul>
+          <li><b>按需下载</b>：首次连接某类型时自动从 Maven 取对应 JDBC 驱动并缓存到本地，不预装一堆用不到的 jar</li>
+          <li><b>进度可见</b>：下载中在连接弹窗底部与设置页显示文件名、第几个、已下载多少，长驱动不会「卡住没反应」</li>
+          <li><b>可替换可修复</b>：设置里能重新下载 / 修复某个驱动；内网可把镜像换成私有仓库，或直接把 jar 放进数据目录的 <code>drivers/</code></li>
+          <li><b>驱动跑在独立 Java 宿主</b>：JDBC 驱动由单独的 Java 进程加载，驱动崩溃不会带倒客户端；宿主需要 Java 17+，启动脚本会自动探测并固定（也可用 <code>DEVX_JAVA</code> 指定）</li>
+        </ul>
+
         <h2 id="d-ai">AI 助手</h2>
-<figure class="doc-shot"><a href="images/shot-ai-dark.png" target="_blank" rel="noopener"><img src="images/shot-ai-dark.png" alt="AI 助手的对话与产物：结论、数据概况、建议追问" loading="lazy" decoding="async"></a><figcaption>AI 助手：结论、数据概况与建议追问</figcaption></figure>
+        <figure class="doc-shot"><a href="images/shot-ai-dark.png" target="_blank" rel="noopener"><img src="images/shot-ai-dark.png" alt="AI 助手的对话与产物：结论、数据概况、建议追问" loading="lazy" decoding="async"></a><figcaption>AI 助手：结论、数据概况与建议追问</figcaption></figure>
         <ul>
           <li><b>六大动作</b>：解释、优化、改写、修错、诊断、自由对话 —— 选中 SQL 就能一键让它动手，修错会自动带上完整错误上下文，结果直接回填编辑器</li>
           <li><b>技能</b>：输入框上的 Skills 里既有内置能力，也有你装的插件技能；选中一个就跟着这段对话走 —— 气泡上标出「谁在答」，后续每一轮都按它的人格与检查清单来，摘掉即恢复自由对话（详见<a class="dlink" href="#d-plugins">插件与技能</a>）</li>
@@ -5317,6 +5608,17 @@ devx setting list           # 读写设置</code></pre>
           <li><b>编辑与重问</b>：对话里的用户消息可以复制或编辑；编辑后从该轮重新回答并丢弃旧回答，压缩摘要清空后按新上下文重算</li>
         </ul>
         <div class="tip"><b>安全边界</b>：AI 给出的 SQL 会先「看执行计划、试跑一次」再由你决定是否执行；写操作默认阻断，结构 / 数据变更要批准变更单（高危二次确认），生产库连接还要再过一道写确认。</div>
+
+        <h2 id="d-ask">智能问数</h2>
+        <p>用一句中文直接问数据库要答案：「近三个月每天销售额多少？」「哪个门店客流最高？」——AI 挑表、写 SQL、真跑一遍，给出数字、图表和一句基于真实结果集的结论，全程你看得见每一步。</p>
+        <ul>
+          <li><b>先锁表再写 SQL</b>：问数沿着你选的连接 / 数据库 / 模式工作；问题里的业务词（销售、客流、会员…）会自动匹配表名与表注释，锁定 3~12 张候选表（点名的表全收，不设上限），避免在几百张表里瞎猜表名</li>
+          <li><b>数字是真的</b>：AI 只负责生成 SQL，查询在你配的连接上真实执行；结论句里出现的每个数字都来自结果集本身，明细表格就在下面，逐格可核对</li>
+          <li><b>图表本地切换</b>：柱状 / 折线 / 面积 / 饼图 / 环形 / 散点 / 热力 / 漏斗 / 仪表盘随时换，不重新问模型、不花 token；结果一键导出 CSV（带 BOM，Excel 打开中文不乱码），SQL 可一键插进编辑器继续加工</li>
+          <li><b>问不清楚会先反问</b>：缺时间范围、口径不明时不硬答，给出 2~3 个自然的追问选项，点一下接着查；追问延续同一份上下文，不用重新交代背景</li>
+          <li><b>过程透明可停</b>：「选表思路」会解释这次为什么挑这几张表；生成中可随时点停止；回答尾部照例标注本次消耗的 token</li>
+          <li><b>数据边界与 AI 助手一致</b>：只发表结构、样例值与你的问题（逐项见<a class="dlink" href="#d-ai-data">AI 会把什么发给模型</a>），行数据不整表外发</li>
+        </ul>
 
         <h2 id="d-plugins">插件与技能</h2>
         <p>把团队反复讲的那套「审查清单」做成技能：装一次，之后在对话里选中就生效。插件是<b>声明式</b>的 —— 一份清单加提示词，<b>不含任何可执行文件</b>。</p>
@@ -5357,92 +5659,17 @@ devx setting list           # 读写设置</code></pre>
   样例：id=10231, status=PAID, amount=19900, created_at=2026-10-30 12:00:00</code></pre>
         <p>一个真实请求大概就这么长：模型能看出类型、枚举与日期格式，看不出你还有哪些列、哪些行。若前 20 列里就有手机号、身份证号，它们会随之发出 —— 介意就把端点锁在内网。<b>开工前想先看规模</b>：界面上的「这次请求花在哪」用的正是一次模型都不调的预览接口，会告诉你这次要发多少 token、各段各占多少。</p>
 
-        <h2 id="d-ask">智能问数</h2>
-        <p>用一句中文直接问数据库要答案：「近三个月每天销售额多少？」「哪个门店客流最高？」——AI 挑表、写 SQL、真跑一遍，给出数字、图表和一句基于真实结果集的结论，全程你看得见每一步。</p>
+        <h2 id="d-settings">设置中心</h2>
+        <p>设置页是弹窗形态，左侧按 <b>全局 / 服务器 / 数据库 / 关于</b> 四组共 22 个页签排列，改完基本立即生效，不用重启。</p>
+        <figure class="doc-shot"><a href="images/shot-settings-dark.png" target="_blank" rel="noopener"><img src="images/shot-settings-dark.png" alt="设置中心：四个分组、22 个页签" loading="lazy" decoding="async"></a><figcaption>设置中心：按全局 / 服务器 / 数据库 / 关于分组排列的 22 个页签</figcaption></figure>
         <ul>
-          <li><b>先锁表再写 SQL</b>：问数沿着你选的连接 / 数据库 / 模式工作；问题里的业务词（销售、客流、会员…）会自动匹配表名与表注释，锁定 3~12 张候选表（点名的表全收，不设上限），避免在几百张表里瞎猜表名</li>
-          <li><b>数字是真的</b>：AI 只负责生成 SQL，查询在你配的连接上真实执行；结论句里出现的每个数字都来自结果集本身，明细表格就在下面，逐格可核对</li>
-          <li><b>图表本地切换</b>：柱状 / 折线 / 面积 / 饼图 / 环形 / 散点 / 热力 / 漏斗 / 仪表盘随时换，不重新问模型、不花 token；结果一键导出 CSV（带 BOM，Excel 打开中文不乱码），SQL 可一键插进编辑器继续加工</li>
-          <li><b>问不清楚会先反问</b>：缺时间范围、口径不明时不硬答，给出 2~3 个自然的追问选项，点一下接着查；追问延续同一份上下文，不用重新交代背景</li>
-          <li><b>过程透明可停</b>：「选表思路」会解释这次为什么挑这几张表；生成中可随时点停止；回答尾部照例标注本次消耗的 token</li>
-          <li><b>数据边界与 AI 助手一致</b>：只发表结构、样例值与你的问题（逐项见<a class="dlink" href="#d-ai-data">AI 会把什么发给模型</a>），行数据不整表外发</li>
-        </ul>
-
-        <h2 id="d-grid">结果表格与数据编辑</h2>
-        <figure class="doc-shot"><a href="images/shot-table-dark.png" target="_blank" rel="noopener"><img src="images/shot-table-dark.png" alt="表数据浏览：高级搜索、列类型提示、分页与导出" loading="lazy" decoding="async"></a><figcaption>表数据浏览：搜索、分页与导出</figcaption></figure>
-        <ul>
-          <li><b>虚拟滚动</b>：百万行丝滑滚动不卡顿，单元格完整内容悬浮查看；列宽可一键自适应（<code>Alt+Shift+A</code>）</li>
-          <li><b>双击改值</b>：改动先进缓冲、不立刻发请求；底栏汇总「改了几行」，确认后一次批量提交，<code>Ctrl+Z</code> 可逐步回退</li>
-          <li><b>行操作</b>：<code>Alt+Insert</code> 加行、<code>Ctrl+Delete</code> 删行、<code>Ctrl+D</code> 把上一格的值向下填充、<code>Delete</code> 清空单元格</li>
-          <li><b>快照守卫</b>：翻页或重跑后行号基准变了，旧缓冲自动作废并提示「缓冲已失效」—— 宁可让你重改一次，也不改错行</li>
-          <li><b>联表编辑</b>：JOIN 结果要改哪张表由你指定，工具不替猜列归属；带主键的表优先用主键定位，没有主键才全列匹配</li>
-          <li><b>行数上限与超时</b>：默认不限制返回行数（<code>0</code> = 不限），可在设置里收到 100 ~ 100000 行；单语句超时默认 300 秒、可调 1 ~ 600 秒</li>
-          <li><b>响应压缩</b>：大结果集压缩后传输（实测 4.2 MB → 233 KB），总数异步统计，不阻塞首屏</li>
-          <li><b>复制为</b>（选中后右键）：CSV / JSON / Markdown / <b>IN (...)</b> / INSERT / UPDATE / DELETE —— 选一列直接得到 <code>IN (\n  'a',\n  'b'\n)</code>，字符串按目标方言转义，不用再手工补引号</li>
-        </ul>
-
-        <h2 id="d-tx">事务模式</h2>
-        <ul>
-          <li>工具栏点「<b>事务</b>」开启：本会话所有写语句不再自动提交，<b>编辑器独占这条会话</b>，别的页签借不走</li>
-          <li>事务内修改自己随时可查，其他会话看不到 —— 先改、先自查，再决定</li>
-          <li>满意「<b>提交</b>」落地；不满意「<b>回滚</b>」全部消失，什么都没发生</li>
-          <li>关页签 / 关窗口时若有未提交改动，先弹窗确认；关闭事务模式本身也会先回滚，不会把半截改动留在库里</li>
-          <li>开启 / 提交 / 回滚都进执行审计，事后能查到「谁在什么时候开的、滚没滚」</li>
-          <li><b>适用范围</b>：走 JDBC 宿主的引擎都支持；SQLite 没有会话级事务，按钮直接不渲染（点了也不会有反应的地方，我们选择不显示）</li>
-        </ul>
-
-        <h2 id="d-browser">对象浏览器</h2>
-        <figure class="doc-shot"><a href="images/shot-browser-dark.png" target="_blank" rel="noopener"><img src="images/shot-browser-dark.png" alt="对象浏览器：连接 → 数据库 → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件，按引擎层级展开" loading="lazy" decoding="async"></a><figcaption>对象树：连接 → 数据库 → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件</figcaption></figure>
-        <ul>
-          <li><b>层级按引擎来</b>：连接 → 数据库 → Schema → 表 / 视图 / 存储过程 / 函数 / 触发器 / 事件；有 Schema 层的引擎（PostgreSQL、SQL Server、Oracle、Db2）多展开一层，没有的不会凭空造一层</li>
-          <li><b>懒加载 + 悬停预取</b>：鼠标在某条连接上停一下，后台先把下次要用的库清单取好并缓存，点箭头时立刻出库名 —— 展开不再是「转圈等握手」</li>
-          <li><b>右键按对象给动作</b>：表——查看数据 / 查看 DDL / 编辑结构 / 重命名 / 删除 / 查看 ER 图；库——新建查询 / 查看 ER 图；存储过程——执行（自动开脚本填好 CALL，参数按名字生成 <code>:变量</code> 占位符，执行时走模板变量弹窗取值）/ 查看定义 / 编辑；其余例程——查看定义 / 转 ALTER 编辑；用户——编辑 / 授权</li>
-          <li><b>拖对象名进编辑器</b>：按住树上的表 / 视图 / 存储过程 / 函数 / 触发器等节点拖进 SQL 编辑器，松手即写入光标处（有选区则替换选区），省掉手敲名字拼错的机会；双击仍是打开数据预览</li>
-          <li><b>大库不迷路</b>：右上「对象搜索」跨整个连接按名字找表 / 视图 / 存储过程，直接定位到树节点</li>
-        </ul>
-
-        <h2 id="d-designer">表结构与对象</h2>
-<figure class="doc-shot"><a href="images/shot-designer-dark.png" target="_blank" rel="noopener"><img src="images/shot-designer-dark.png" alt="编辑表结构：字段定义逐列可改，改动实时生成 ALTER 预览" loading="lazy" decoding="async"></a><figcaption>编辑表结构：字段定义逐列可改，下方实时生成 ALTER</figcaption></figure>
-        <ul>
-          <li><b>字段表直接改</b>：字段名、类型、长度 / 精度、可空、默认值、注释、索引，改完在下方实时生成 <code>ALTER</code> 语句</li>
-          <li><b>先预览再执行</b>：生成的是完整脚本（改类型 / 加列 / 删列 / 改默认值 / 改注释 / 重建索引），确认无误才落库</li>
-          <li><b>改动有标记</b>：修改行、新增行各自高亮，选中行整行染蓝，长表也不会改错行</li>
-          <li><b>对象编辑</b>：视图、存储过程、函数、触发器、事件右键「编辑」，取回定义转成 <code>ALTER</code> 送进编辑器（按连接方言自动格式化）；取不到定义时如实说「未能获取」，不塞一段猜的模板</li>
-          <li><b>新建对象</b>：新建表、新建索引、新建视图 / 触发器 / 过程都是表单先行 —— 填完先看生成的 DDL，确认再执行</li>
-          <li><b>索引单独一页</b>：增删索引字段、改唯一性与索引名，改动同样进 <code>ALTER</code> 预览；重建索引在支持的引擎上给可执行语句</li>
-          <li>不支持的能力（如部分引擎的字段改名、表选项）会置灰并说明原因，不让人填完才报错</li>
-        </ul>
-
-        <h2 id="d-users">用户与权限</h2>
-<figure class="doc-shot"><a href="images/shot-users-dark.png" target="_blank" rel="noopener"><img src="images/shot-users-dark.png" alt="用户与权限：用户清单、超级用户标记，编辑 / 授权 / 删除就地操作" loading="lazy" decoding="async"></a><figcaption>用户与权限：清单与就地操作</figcaption></figure>
-        <ul>
-          <li><b>按引擎适配</b>：MySQL / PostgreSQL / SQL Server / Oracle / ClickHouse / Doris / H2 等给出各自的用户与角色清单；外部认证的引擎（Db2、Derby）如实提示不可在这里管理，而不是给一张空表</li>
-          <li><b>增删改都在界面上</b>：新建用户 / 角色、改密码、删除，语句由方言生成；删除前提示会影响哪些对象</li>
-          <li><b>分层权限矩阵</b>：全局、服务器、数据库、Schema、表、例程按引擎实际层级出现（SQL Server 的 Schema 级与对象级各占一页），一格一个权限</li>
-          <li><b>勾选即预览差量</b>：底部 SQL 预览只显示「这一次改动」的 <code>GRANT</code> / <code>REVOKE</code>，取消勾选立刻变成对应撤销语句 —— 不是把全量权限重发一遍</li>
-          <li><b>只提交变化</b>：点「保存修改」只发差异部分，没动过的授权不受影响；保存后立即重新读取，界面里看到的就是库里现在的状态</li>
-          <li><b>一个都不隐身</b>：读回来的权限名即使不在预置清单里，也会作为一列显示并可取消 —— 宁可多显示一格，也不让某条授权在界面上「看不见」</li>
-        </ul>
-
-        <h2 id="d-monitor">监控与运维</h2>
-<figure class="doc-shot"><a href="images/shot-monitor-dark.png" target="_blank" rel="noopener"><img src="images/shot-monitor-dark.png" alt="服务监控：连接数、QPS、命中率与会话清单" loading="lazy" decoding="async"></a><figcaption>服务监控：会话与实时指标</figcaption></figure>
-        <ul>
-          <li><b>服务监控</b>：当前会话、锁等待与库级指标集中显示，可疑会话可就地终止；覆盖 MySQL / MariaDB / PostgreSQL / 金仓 / SQL Server / ClickHouse / Doris，其余引擎如实返回「不支持 + 原因」</li>
-          <li><b>备份 / 还原</b>：按引擎原生工具导出与恢复（默认值、字符集、对象范围可配），进度与逐行日志在任务中心；失败时日志里能直接看到是哪一句报的错</li>
-          <li><b>生成测试数据</b>：按列类型批量造数（数值、字符串、日期各按类型生成），写进临时表或指定表，压测不用等业务造数</li>
-          <li><b>对象搜索</b>：不用一层层展开，直接在整个连接里搜表 / 视图 / 存储过程，按名字模糊匹配并定位到树节点</li>
-          <li><b>表数据与 DDL 速看</b>：右键「查看数据」直接出结果表格、「查看 DDL」出建表语句，不用先开编辑器写 SQL</li>
-        </ul>
-
-        <h2 id="d-tasks">任务中心</h2>
-        <figure class="doc-shot"><a href="images/shot-tasks-dark.png" target="_blank" rel="noopener"><img src="images/shot-tasks-dark.png" alt="任务中心：数据传输与对比的历史任务、耗时与状态" loading="lazy" decoding="async"></a><figcaption>任务中心：历史任务与耗时</figcaption></figure>
-        <p>凡是「跑起来要等」的活都进任务中心：导出、导入、整库转储、数据对比、数据传输、备份 / 还原、生成测试数据。</p>
-        <ul>
-          <li><b>后台执行</b>：关掉弹窗、切到别的页签都不会中断；完成后系统通知，失败给原因</li>
-          <li><b>进度与日志实时刷新</b>：任务阶段（准备 / 读取 / 写入 / 收尾）、已处理行数、速率都能看到；任务日志最多保留 4000 行，够定位一次失败</li>
-          <li><b>可停止</b>：中途取消会真的停掉源端与目标端，不会「界面说停了、服务端还在跑」；取消后如实标为「已取消」，不报成写入失败</li>
-          <li><b>产物可下载，也可丢弃</b>：导出产物落在系统临时目录，取回后即删；过期自动清理</li>
-          <li><b>终态记录有上限</b>：结束的任务保留 30 分钟供查看，快照文件只留最新 500 份 —— 任务中心不会变成第二个垃圾场</li>
+          <li><b>全局</b>：语言与主题（跟随系统 / 浅色 / 深色，可直接切换界面语言）、AI 服务（模型服务一张卡一台、上下文窗口、调用审计、用量统计）、存储路径、缓存清理、运行日志级别、配置包（导出 / 导入偏好与规则）。</li>
+          <li><b>服务器</b>：终端外观（字体、字号、行高与配色）、终端交互（补全、历史、粘贴确认）、文件与日志（SFTP 与日志查看偏好），以及 RDP Web 桌面相关选项（剪贴板 / 文件传输、兼容画面等按主机保存）。</li>
+          <li><b>数据库 · 界面</b>：界面尺寸（顶栏文字 / 图标、页签、首页卡片、弹窗、结果表格、消息提示、左侧树）、顶栏工具栏（菜单显隐与排序）、消息提示。</li>
+          <li><b>数据库 · 编辑器 / 格式化 / 查询</b>：编辑器字号、结果行高、Tab 宽度、行号、自动换行、括号补齐、智能补全、脚本自动保存；格式化的大小写 / 换行 / 缩进 / 对齐规则与关键字规则表（带实时预览）；默认分页条数、执行超时、返回行数上限、结构缓存有效期、NULL 显示样式。</li>
+          <li><b>数据库 · 安全与会话</b>：生产保护、允许 AI 写库、AI 月度 Token 上限与降级模型、写语句安全确认、最大连接数、空闲回收、危险操作拦截、单次改动行数上限、旧版加密连接开关。</li>
+          <li><b>数据库 · 数据脱敏 / MCP 服务 / 快捷键 / 驱动管理 / 审计日志</b>：分别见 <a class="dlink" href="#d-mask">数据脱敏</a>、<a class="dlink" href="#d-mcp">MCP 服务</a>、<a class="dlink" href="#d-shortcuts">快捷键</a>、<a class="dlink" href="#d-drivers">驱动管理</a>、<a class="dlink" href="#d-audit">执行审计</a>。</li>
+          <li><b>关于</b>：版本号、数据 / 驱动 / 日志目录、可折叠的版本说明、开源许可与赞助入口。</li>
         </ul>
 
         <h2 id="d-maintenance">数据目录与自愈</h2>
@@ -5455,151 +5682,15 @@ devx setting list           # 读写设置</code></pre>
           <li><b>实测效果</b>：一个用了几个月的目录 1.5 GB → 223 MB，其中元数据库 805 MB → 54 MB</li>
         </ul>
 
-        <h2 id="d-er">ER 关系图</h2>
-        <ul>
-          <li>库节点右键「查看 ER 图」：按命名约定（<code>_id</code> / <code>_no</code> / <code>_code</code> 等）与真实外键推断表间关系，没有外键的库也能画出骨架</li>
-          <li><b>两种来源分开标</b>：真实外键优先，命名推断的连线标明置信度 —— 图好看不等于关系成立，哪条是猜的写清楚</li>
-          <li><b>纯规则推断，不消耗模型</b>：这一步不调 AI、零 token，任何时候都能开</li>
-          <li>自动布局（从左到右分层）后可拖拽表卡片、滚轮缩放、空白处平移、按表 / 列搜索高亮</li>
-          <li>一键导出 PNG / SVG，直接贴进设计文档；导出用固定亮色配色，深色主题下截图也不会糊成一片</li>
-        </ul>
-
-        <h2 id="d-vars">模板变量</h2>
-        <p>把重复查询变成填空题：SQL 里写 <code>:name</code> 占位符，变量集中在工具条「变量」按钮里管理（名称 / 默认值 / 备注），编辑器里打 <code>:</code> 直接从变量库补全。</p>
-        <pre><code>SELECT * FROM orders
-WHERE dt = :dt AND org = :org;</code></pre>
-        <ul>
-          <li><b>有默认值不打扰</b>：执行时变量库里有默认值的变量自动套用，不弹窗；缺的才弹窗补填，填过的值<b>自动存入变量库</b>，下次同变量不再询问</li>
-          <li><b>怎么认变量</b>：<code>:name</code>（字母 / 下划线开头，大小写不限，可含数字 / 下划线，匹配不区分大小写）；字符串字面量里的冒号不误判（<code>'12:30'</code> 安全），PostgreSQL 的 <code>::type</code> 类型转换也不会被当成变量</li>
-          <li><b>怎么拼值</b>：函数（<code>NOW()</code>、<code>COALESCE(a,b)</code> 等）、纯数字、<code>null</code>（不分大小写）原样写入；其余按单引号字符串转义（内部的 <code>'</code> 变成 <code>''</code>）—— 不做字符串拼接式注入</li>
-          <li><b>全局生效</b>：变量库存本机，所有脚本页签共用；弹窗里留空的变量拒绝执行，不会悄悄塞一个空串进 SQL；同一个变量在语句里出现多次，用的是同一个值</li>
-        </ul>
-
-        <h2 id="d-snippets">SQL 片段库</h2>
-        <ul>
-          <li>选中 SQL → 右键「保存片段」，命名保存（没选中就存全文）；不给名字时默认取首行前 30 字 —— 下拉里的「存为片段」按钮已去掉，同一个动作不留两个入口</li>
-          <li>跨会话保留，最多 100 条；点顶部「片段」看列表，或右键「插入片段 »」挑一条：有选区就替换选区，否则插到光标处；「清空片段」在同个子菜单里</li>
-          <li>存在本机浏览器存储里，不跟随数据目录迁移 —— 换机器请用「导出」带走数据，或把常用 SQL 存成脚本页签</li>
-        </ul>
-
-        <h2 id="d-pivot">数据透视</h2>
-        <ul>
-          <li>结果表格里框选区域 → 一键汇总：<b>计数 / 求和 / 均值 / 最小值 / 最大值</b>，指标列只列数值列，不会让你对着字符串点「求和」</li>
-          <li>按列分组透视、按指标排序、TOP-N 只看前 10 / 20 / 50 / 100 组，再点开组看明细</li>
-          <li><b>纯前端计算</b>：直接用已经取回的结果集在浏览器里累加，不再发 SQL、不占数据库资源 —— 分析一份刚查出来的数据，不会因此多压一次线上库</li>
-          <li>分组结果最多保留 2000 组、下钻明细取前 10 列：超过就明确告诉你被截断，而不是悄悄少显示几行</li>
-        </ul>
-
-        <h2 id="d-quality">数据质量</h2>
-        <p>在首页「数据工具」点「质量规则 / 质量分析」，或从顶栏「数据治理」进同一个弹窗（页签：敏感数据 / 数据容量 / 质量规则 / 质量分析 / 巡检），顶部统一选「数据源 → 库 → 模式」。</p>
-        <ul>
-          <li><b>16 种内置规则</b>：非空、非空白、唯一、枚举、最大长度、最小长度、数值范围、格式、正则、空值率、常量列、空列、邮箱、手机号（11 位）、身份证（18 位）、银行卡（16~19 位数字）</li>
-          <li><b>质量规则</b>：先选表（自动载入已存规则）→「生成建议」让 AI 按列类型与字段名产出草稿，或手动「添加规则」；每条可设启用开关、字段、规则类型与参数、等级（高 / 中 / 低）、业务说明</li>
-          <li><b>质量分析</b>：范围可选全部已配置规则的表或单表；「开始分析」逐表扫描并显示 <code>[i/n] 正在分析 …</code>，可取消（当前表跑完就停）；结果给综合得分、通过 / 失败 / 异常 / 跳过的统计，以及每张表一行状态（存在问题 / 全部通过 / 已跳过 / 不支持 / 异常 / 未配置规则）</li>
-          <li><b>能导出</b>：「数据质量报告」导出 Excel 或 CSV（逐表逐规则明细，含违规行数）；「错误数据明细」按表看违规行，当前页或全部都能导，文件名带表名</li>
-        </ul>
-
-        <h2 id="d-export">导出与传输</h2>
-<figure class="doc-shot"><a href="images/shot-sync-dark.png" target="_blank" rel="noopener"><img src="images/shot-sync-dark.png" alt="数据传输：源与目标配对，四步选对象、选项与替换" loading="lazy" decoding="async"></a><figcaption>数据传输：源目标配对与四步向导</figcaption></figure>
-        <ul>
-          <li><b>导出格式</b>：CSV / Excel / JSON；整库转储与脚本导出还提供 <b>INSERT / UPDATE / DELETE 语句</b>与纯 <b>DDL</b>，直接把数据变成可回放的 SQL</li>
-          <li><b>导出没有行数上限</b>：后端自己分页（每批 5 万行）往外写，几十万行的表也是后台稳稳跑完，不会因为「一次查太多」被内存拖死</li>
-          <li><b>整库转储</b>：CSV / Excel / JSON 一律打包成 zip（一个表一个文件），SQL 类输出直接给一个 <code>.sql</code></li>
-          <li><b>导入</b>：CSV / JSON / Excel，按目标列类型转换（日期、数值、空值各按类型处理），每批写 200 行；单文件上限 256 MB，老式 <code>.xls</code> 明确不支持并提示另存为 <code>.xlsx</code></li>
-          <li><b>长任务后台跑</b>：导出 / 整库转储 / 导入各自是独立任务，关窗口不中断，进度与日志在任务中心，完成有系统通知</li>
-          <li><b>产物不占盘</b>：导出文件落在系统临时目录，取回后即删</li>
-          <li><b>导出也能脱敏</b>：设置 →「数据脱敏」里打开「数据导出」后，命中规则的列写进文件时就是摘要 / 密文（生成 UPDATE / DELETE 脚本时主键列保持原文，否则语句定位不到行）</li>
-        </ul>
-
-        <h2 id="d-backup">备份与还原</h2>
-        <p>库级备份 / 还原直接在客户端里点出来：调各数据库<b>官方原生的导出导入工具链</b>（mysqldump、pg_dump / pg_restore 等），格式与官方一致，不造私有轮子。</p>
-        <ul>
-          <li><b>入口</b>：连接（或库）右键 → 备份 / 还原，选目标与范围后开始；任务进任务中心，可以后台跑、完成后系统通知</li>
-          <li><b>大文件稳</b>：备份边收边写落盘，不再整块塞进内存；中途失败或取消不会留下半截的"假成功"文件</li>
-          <li><b>取消是真取消</b>：界面点了停止，后台的 dump / restore 进程跟着停，不会"界面显示已取消、进程还在偷偷跑完"</li>
-          <li><b>还原有护栏</b>：还原会覆盖目标库数据 —— 生产连接默认拦截，与全局安全护栏同一套口径；执行前想清楚，或临时关闭护栏</li>
-          <li><b>前提</b>：本机装有对应数据库的 dump / restore 命令行工具（连接时驱动装的是 JDBC 包，不含这些工具）</li>
-        </ul>
-
-        <h2 id="d-testdata">生成测试数据</h2>
-        <p>建好表结构却没数据可玩？按表结构批量生成贴近真实的测试数据：行数你来定，每列的取值规则你来挑，写进目标表让联调、演示、性能测试立刻有东西可查。</p>
-        <ul>
-          <li><b>按列定制规则</b>：整数 / 小数给区间，字符串给长度、枚举集合或正则，日期给时间窗，还有自增序列与"从字典里挑"的枚举列 —— 类型与列约束（NOT NULL、唯一）自动对齐表结构</li>
-          <li><b>行数自己定</b>：从几十行冒烟到几十万行压测都行；大批量分批写入，进度在任务中心可见</li>
-          <li><b>写入前看得到</b>：生成的数据先预览再落地；目标表已有的数据不会被清掉，新行是追加进去的</li>
-          <li><b>护栏照常</b>：往生产连接灌数据默认拦截；给测试库灌之前确认连接的环境标记没标错</li>
-        </ul>
-
-        <h2 id="d-compare">数据对比与传输</h2>
-        <figure class="doc-shot"><a href="images/shot-compare-dark.png" target="_blank" rel="noopener"><img src="images/shot-compare-dark.png" alt="结构与数据对比：源目标并排选库，差异逐项列出" loading="lazy" decoding="async"></a><figcaption>结构与数据对比：差异逐项列出</figcaption></figure>
-        <ul>
-          <li><b>对比三种口径</b>：只比结构、只比数据，或两者一起比；结构差异细到类型 / 长度 / 可空 / 默认值 / 主键 / 索引 / 外键</li>
-          <li><b>数据对比</b>：以主键 / 唯一键为基准逐行比，差异样本可调（10 ~ 500 行）；单侧最多约 200 万行参与，二进制列自动排除避免误判</li>
-          <li><b>传输对象</b>：表、视图、函数、存储过程、触发器、事件一次勾选；先出计划（目标端要建什么、写多少行）再执行</li>
-          <li><b>三种写入模式</b>：直接插入 <code>insert</code>、清空后插入 <code>truncate_insert</code>、按主键合并 <code>upsert</code>（引擎原生 upsert 可用时走原生，否则退化为「查后写」两段式）</li>
-          <li><b>同实例走直拷</b>：源与目标在同一实例时，直接让数据库自己 <code>insert into … select …</code>，数据根本不经过客户端 —— 20 万行 6 列实测 <b>6 秒</b>，走客户端管道是 239 秒</li>
-          <li><b>跨实例也能快</b>：自动按行数分片、多连接并发、传输链路压缩，同一份数据 239 秒 → <b>35 秒</b>；并发数、分片数、行 / 字节限速都可调</li>
-          <li><b>按表加过滤条件</b>：同一批对象里，可以给某张表单独写 <code>where</code> 只搬一部分数据（按表名给条件）</li>
-          <li>跨环境同步（开发 → 测试 → 生产）不用再手工拼脚本，生产连接上的写入仍受 PROD 保护；中途取消会真的停下两端，不会「界面说停了、服务端还在写」</li>
-        </ul>
-
-        <h2 id="d-security">安全护栏</h2>
-        <ul>
-          <li><b>PROD 保护默认开启</b>：标注为生产的连接，<b>所有改动数据或结构的操作</b>（执行脚本、改表、编辑数据、导入 / 同步 / 还原）默认一律拦下，查询不受影响；开发 / 测试 / 未标注的库照常，确需临时改生产可一键关闭</li>
-          <li><b>PROD 标记全程外显</b>：页签、连接下拉、对象树都带红色徽章，连错库这件事从源头消失</li>
-          <li><b>写操作二次确认</b>：INSERT / UPDATE / DELETE、DROP、TRUNCATE 执行前先预览影响，确认才走</li>
-          <li><b>超时与行数预算</b>：单语句超时默认 300 秒（可调 1 ~ 600），返回行数默认不限（可收到 100 ~ 100000）；误点 <code>SELECT *</code> 也不会把客户端拖死</li>
-          <li><b>AI / MCP 通道默认只读</b>：两层锁 —— 语句分类先拒，内核的 AI 通道闸门再拒一次；已递 SQL 的 AI 请求要动数据，只能生成变更单等你批准</li>
-          <li><b>全程审计</b>：执行过的语句、事务动作、AI 调用都留痕，可查可导出（见<a class="dlink" href="#d-audit">执行审计</a>）</li>
-        </ul>
-
-        <h2 id="d-mask">数据脱敏</h2>
-        <p>同一个库，人要看得见原文，AI 和导出不该看见。脱敏在<b>出口</b>上做，不动库里的数据。</p>
-        <ul>
-          <li><b>四个出口各自开关</b>：AI 上下文与智能体（样例行 + 智能体查回的结果）、MCP 客户端（外部 AI 工具查到的数据）、结果表格（只影响显示，复制与编辑仍是原文）、数据导出（CSV / Excel / JSON / SQL）；默认全关</li>
-          <li><b>五种处理方式</b>：MD5（32 位）、SHA-256（64 位）、AES 加密、全遮 <code>***</code>、只留后 4 位；AES 密钥可改口令、可随机生成</li>
-          <li><b>规则按「连接 + 库」分组</b>：每条 = 模式（有 schema 层的引擎才有）/ 表 / 列（支持 <code>*</code> 通配，如 <code>*_phone</code>）/ 处理方式 / 备注</li>
-          <li><b>常见敏感列一键加入</b>：手机号、身份证、邮箱、密码、token、secret、银行卡号等预设</li>
-          <li><b>边界说清楚</b>：库里的数据一个字节都不改；表名、列名、注释和 SQL 里手写的字面量不脱敏 —— 脱的是「查出来的值」</li>
-        </ul>
-
-        <h2 id="d-settings">设置中心</h2>
-        <p>设置页是弹窗形态，左侧按 <b>全局 / 服务器 / 数据库 / 关于</b> 四组共 22 个页签排列，改完基本立即生效，不用重启。</p>
-        <figure class="doc-shot"><a href="images/shot-settings-dark.png" target="_blank" rel="noopener"><img src="images/shot-settings-dark.png" alt="设置中心：四个分组、22 个页签" loading="lazy" decoding="async"></a><figcaption>设置中心：按全局 / 服务器 / 数据库 / 关于分组排列的 22 个页签</figcaption></figure>
-        <ul>
-          <li><b>全局</b>：语言与主题（跟随系统 / 浅色 / 深色，可直接切换界面语言）、AI 服务（模型服务一张卡一台、上下文窗口、调用审计、用量统计）、存储路径、缓存清理、运行日志级别、配置包（导出 / 导入偏好与规则）。</li>
-          <li><b>服务器</b>：终端外观（字体、字号、行高与配色）、终端交互（补全、历史、粘贴确认）、文件与日志（SFTP 与日志查看偏好）。</li>
-          <li><b>数据库 · 界面</b>：界面尺寸（顶栏文字 / 图标、页签、首页卡片、弹窗、结果表格、消息提示、左侧树）、顶栏工具栏（菜单显隐与排序）、消息提示。</li>
-          <li><b>数据库 · 编辑器 / 格式化 / 查询</b>：编辑器字号、结果行高、Tab 宽度、行号、自动换行、括号补齐、智能补全、脚本自动保存；格式化的大小写 / 换行 / 缩进 / 对齐规则与关键字规则表（带实时预览）；默认分页条数、执行超时、返回行数上限、结构缓存有效期、NULL 显示样式。</li>
-          <li><b>数据库 · 安全与会话</b>：生产保护、允许 AI 写库、AI 月度 Token 上限与降级模型、写语句安全确认、最大连接数、空闲回收、危险操作拦截、单次改动行数上限、旧版加密连接开关。</li>
-          <li><b>数据库 · 数据脱敏 / MCP 服务 / 快捷键 / 驱动管理 / 审计日志</b>：分别见 <a class="dlink" href="#d-mask">数据脱敏</a>、<a class="dlink" href="#d-mcp">MCP 服务</a>、<a class="dlink" href="#d-shortcuts">快捷键</a>、<a class="dlink" href="#d-drivers">驱动管理</a>、<a class="dlink" href="#d-audit">执行审计</a>。</li>
-          <li><b>关于</b>：版本号、数据 / 驱动 / 日志目录、可折叠的版本说明、开源许可与赞助入口。</li>
-        </ul>
-
-        <h2 id="d-drivers">驱动管理</h2>
-        <figure class="doc-shot"><a href="images/shot-drivers-dark.png" target="_blank" rel="noopener"><img src="images/shot-drivers-dark.png" alt="驱动管理：按连接类型下载 JDBC 驱动，可上传自有版本" loading="lazy" decoding="async"></a><figcaption>驱动管理：按需下载与上传</figcaption></figure>
-        <ul>
-          <li><b>按需下载</b>：首次连接某类型时自动从 Maven 取对应 JDBC 驱动并缓存到本地，不预装一堆用不到的 jar</li>
-          <li><b>进度可见</b>：下载中在连接弹窗底部与设置页显示文件名、第几个、已下载多少，长驱动不会「卡住没反应」</li>
-          <li><b>可替换可修复</b>：设置里能重新下载 / 修复某个驱动；内网可把镜像换成私有仓库，或直接把 jar 放进数据目录的 <code>drivers/</code></li>
-          <li><b>驱动跑在独立 Java 宿主</b>：JDBC 驱动由单独的 Java 进程加载，驱动崩溃不会带倒客户端；宿主需要 Java 17+，启动脚本会自动探测并固定（也可用 <code>DEVX_JAVA</code> 指定）</li>
-        </ul>
-
-        <h2 id="d-audit">执行审计</h2>
-        <ul>
-          <li><b>每条语句自动留痕</b>：语句、连接与库、返回行数、耗时、成功与否、错误码、执行时间、来源（界面 / 任务 / AI），都写进本地元数据库</li>
-          <li><b>事务动作同样留痕</b>：开启 / 提交 / 回滚各一条记录，事后能查到「谁在什么时候开的、滚没滚」</li>
-          <li><b>AI 调用单独记账</b>：时间、类型、提问原文写进独立的 AI 审计表 —— 与查询历史分开，既方便排查「AI 到底问了什么」，也不会混进 SQL 历史</li>
-          <li><b>保留策略可配</b>：按条数（<code>history.maxEntries</code>）或天数（<code>history.retentionDays</code>）自动裁剪，默认都是 0 = 不自动删；审计级别默认记录全部</li>
-          <li><b>看得见的地方</b>：编辑器内的执行历史下拉、首页近 7 天趋势图、设置页的日志与「清空日志」（清空会同时清掉查询历史与 AI 审计）</li>
-        </ul>
-
         <h2 id="d-faq">常见问题</h2>
         <ul>
           <li><b>需要联网吗？</b>除了「第一次连接某类型时下载驱动」和「检查更新」，其余全部本地完成；AI 也要你自己配了模型才会发请求</li>
           <li><b>我的数据存在哪？</b>默认 <code>~/.devx</code>（元数据库、驱动、日志、任务快照），可用 <code>DEVX_HOME</code> 改到别处 —— 备份与迁移搬这一个目录就够了</li>
           <li><b>「驱动宿主未就绪」？</b>宿主需要 Java 17+，启动脚本会自动探测并固定；也可设 <code>DEVX_JAVA</code> 指向 Java 17+ 的 <code>java</code> 可执行文件</li>
           <li><b>内网无法下载驱动？</b>切换驱动镜像到内网仓库，或手动放入数据目录的 <code>drivers/</code></li>
+          <li><b>Windows 主机为什么没有 SSH 也能用终端和文件？</b>系统为 Windows 且端口不是 22 的主机会按 RDP 主机管理，终端与文件经 WinRM（5985）走 PowerShell 通道；SSH 主机仍走原生 SSH / SFTP</li>
+          <li><b>Windows 路径前面的 / 在哪？</b>界面不显示多余的前导 <code>/</code>：用户目录显示为 <code>C:/Users/Administrator</code>，盘符根显示 <code>C:</code>，再往上是「此电脑」列出各盘符；输入路径时写 <code>C:/Windows</code> 或 <code>C:\Windows</code> 都能跳转</li>
+          <li><b>Web 桌面能传文件吗？</b>能。文件面板里选文件或拖进桌面会自动粘贴到远程；远程 Ctrl+C 复制的文件也会列在面板里供一键下载；旧系统画面异常时可打开「兼容画面（32 位无损）」</li>
           <li><b>事务按钮不显示？</b>SQLite 等嵌入式引擎没有会话级事务，按钮自动隐藏；不是坏了</li>
           <li><b>编辑提交报「缓冲已失效」？</b>翻页 / 重跑后行号基准变了，重新双击编辑即可 —— 这是防改错行的保护</li>
           <li><b>结果只回来一部分？</b>看两处：语句里自带的 <code>LIMIT</code>，以及设置里的「返回行数上限」（默认不限，被设过就按 100 ~ 100000 截断）</li>
@@ -5608,7 +5699,7 @@ WHERE dt = :dt AND org = :org;</code></pre>
           <li><b>能管 NoSQL 吗？</b>能连 Redis / MongoDB / Elasticsearch，库与集合浏览、文档查看、监控各按原生语义；SQL 编辑器只服务 SQL 数据源</li>
         </ul>
 
-        <h2 id="d-community">社区</h2>
+        <h2 id="d-community">社区与反馈</h2>
         <p>遇到问题先翻文档和 Issues，找不到答案就来问：加我微信（备注「DevX」），我拉你进交流群。也欢迎把日志贴到 Issues，方便后来的人搜到同样的答案。</p>
 
         <div class="wq-wrap">
@@ -5630,6 +5721,7 @@ WHERE dt = :dt AND org = :org;</code></pre>
     </div>
   </div>
 </section>
+
 
 
 <section id="download" class="final">

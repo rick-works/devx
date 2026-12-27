@@ -39,7 +39,7 @@
             >
               <span class="tb-host-name">{{ h.name }}</span>
             </el-checkbox>
-            <i class="tb-dot" :class="{ 'is-on': termStatus[h.id] === 'open' }"></i>
+            <i class="tb-dot" :class="{ 'is-on': termStatus[h.id] === 'open' || termStatus[h.id] === 'rdp' }"></i>
           </label>
           <div v-if="!hosts.length" class="tb-empty-mini">{{ $t('plat.ops.tb.noOpenHost') }}</div>
         </div>

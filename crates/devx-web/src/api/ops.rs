@@ -665,12 +665,6 @@ async fn host_metrics(
     let engine = state.engine();
     let value = blocking(move || {
         let secret = host_secret(&engine, &id)?;
-        if is_rdp_host(&secret) {
-            return Err(DevXError::new(
-                ErrorCode::ConnInvalid,
-                "该主机为 RDP 桌面连接，不支持 SSH 指标采集",
-            ));
-        }
         metrics_of_host(&secret, &kind)
     })
     .await?;
