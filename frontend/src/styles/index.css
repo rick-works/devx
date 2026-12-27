@@ -319,7 +319,9 @@ body.dc-desktop-frame::after {
   max-width: min(560px, calc(100vw - 24px));
   padding: 8px;
 }
-.ai-model-picker-pop .mp-wrap { display: flex; align-items: stretch; gap: 10px; }
+/* 左右两栏各自按内容定高、顶部对齐：左栏（模型详情）和右栏（模型列表）不互相拉伸，
+   避免悬停不同模型时右框跟着左框高度一起变 */
+.ai-model-picker-pop .mp-wrap { display: flex; align-items: flex-start; gap: 10px; }
 .ai-model-picker-pop .mp-detail {
   width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 9px;
   padding: 10px 12px 11px; border-radius: 8px;
@@ -365,7 +367,7 @@ body.dc-desktop-frame::after {
 .ai-model-picker-pop .mp-tick:hover { color: var(--dc-text); }
 .ai-model-picker-pop .mp-tick.active { color: var(--dc-primary); font-weight: 650; }
 .ai-model-picker-pop .mp-saving { font-size: 10.5px; color: var(--dc-text-weak, var(--dc-text-dim)); text-align: right; }
-.ai-model-picker-pop .mp-list { width: 210px; flex-shrink: 0; min-width: 0; display: flex; flex-direction: column; }
+.ai-model-picker-pop .mp-list { width: 210px; flex-shrink: 0; min-width: 0; align-self: flex-start; display: flex; flex-direction: column; }
 .ai-model-picker-pop .mp-items { display: flex; flex-direction: column; gap: 2px; max-height: min(60vh, 360px); overflow-y: auto; }
 .ai-model-picker-pop .mp-item {
   display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
