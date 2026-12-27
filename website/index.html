@@ -5156,12 +5156,9 @@
         </div>
         <div class="group">
           <div class="gt">开始使用</div>
-          <a href="#d-clients">四种用法：桌面 / Web / CLI / MCP</a>
+          <a href="#d-clients">四种用法</a>
           <a href="#d-install">下载与安装</a>
           <a href="#d-workspace">工作区导航与首页</a>
-          <a href="#d-conn">创建第一个连接</a>
-          <a href="#d-sql">执行第一条 SQL</a>
-          <a href="#d-mcp">MCP 服务（给 AI 客户端用）</a>
         </div>
         <div class="group">
           <div class="gt">服务器运维</div>
@@ -5177,6 +5174,8 @@
         <div class="group">
           <div class="gt">数据库工作区</div>
           <a href="#d-sources">支持的数据源</a>
+          <a href="#d-conn">创建第一个连接</a>
+          <a href="#d-sql">执行第一条 SQL</a>
           <a href="#d-editor">SQL 编辑器</a>
           <a href="#d-scripts">脚本管理</a>
           <a href="#d-shortcuts">快捷键</a>
@@ -5211,6 +5210,7 @@
           <div class="gt">AI 能力</div>
           <a href="#d-ai">AI 助手</a>
           <a href="#d-ask">智能问数</a>
+          <a href="#d-mcp">MCP 服务（给 AI 客户端用）</a>
           <a href="#d-plugins">插件与技能</a>
           <a href="#d-ai-data">AI 会把什么发给模型</a>
         </div>
@@ -5258,7 +5258,7 @@
           <div class="fcard"><b>🔌 27 种数据源</b><span>关系型 14、OLAP 6、嵌入式 4、NoSQL 3，含 SAP HANA / TiDB / OceanBase / openGauss / StarRocks 等兼容库。</span></div>
         </div>
 
-        <h2 id="d-clients">四种用法：桌面 / Web / CLI / MCP</h2>
+        <h2 id="d-clients">四种用法</h2>
         <p>四个入口共用<b>同一个内核、同一份本地数据</b>（默认 <code>~/.devx</code>）：连接与设置改一处四端都看得见，可以同时开着跑。安装包把它们放在同一目录，共用一份 <code>jre/</code> 与 <code>agents/</code>。</p>
         <pre><code>devx-desktop.exe   桌面版（双击）
 devx-web.exe       浏览器版
@@ -5315,51 +5315,6 @@ devx setting list           # 读写设置</code></pre>
           <li><b>顶栏右侧</b>：官网、GitHub、AI 助手、任务中心、刷新、主题（跟随系统 → 浅色 → 深色循环）、语言（中 / En 一键切换）、检查更新、设置。窄屏时功能菜单自动收进「更多」，工作区入口收成纯图标（悬停提示）。</li>
           <li><b>空工作区欢迎页</b>：数据库、服务器等还没有打开页签时显示欢迎页与快捷卡片；数据库还没有连接时只保留「新建连接 / AI 助手」两张卡，不会点出一个空标签页。</li>
           <li><b>偏好全部落库</b>：主题、语言、界面尺寸、快捷键、AI 会话、笔记、接口集合、运维会话都写到本机 <code>devx.db</code>（<code>app_settings</code>），桌面壳换端口或重启后保持一致。</li>
-        </ul>
-
-        <h2 id="d-conn">创建第一个连接</h2>
-        <ul>
-          <li>左侧树点「<b>新建连接</b>」，选类型，填主机 / 端口 / 库 / 账号口令；文件型数据库（SQLite / DuckDB / H2 / Derby）直接选文件或目录</li>
-          <li><b>口令不回显</b>：保存后再打开只显示「已保存，留空不改」——留空表示沿用旧密码，不是清空</li>
-          <li><b>分组 / 颜色 / 环境</b>：连接可按分组收纳，支持自定义颜色；环境标记里选「生产」就获得 PROD 红徽章与全套写保护</li>
-          <li><b>SSH 隧道</b>：跳板机支持口令或私钥（私钥可带 passphrase），端口默认 22 —— 数据库只在跳板机内网可达时用它；主机公钥走 <code>~/.ssh/known_hosts</code> 加应用自己的钉扎记录，指纹变了会拒绝而不是静默连上</li>
-          <li><b>统一代理</b>：连接弹窗的「代理」页签可选 SSH 跳板机 / SOCKS5 / HTTP CONNECT（账号密码可留空）；测试连接、查询、同步与结构浏览自动走本机转发</li>
-          <li><b>连接级超时</b>：默认连接 10s / 读 600s / 写 300s，字符集 UTF-8，都可按连接单独调；连接数上限也按连接配（默认由程序自适应）</li>
-          <li><b>手改连接串</b>：需要塞特殊参数时可直接写完整 JDBC URL，覆盖默认拼接；驱动是否就绪、下载进度都显示在弹窗底部，缺驱动时先下完再测</li>
-          <li><b>测试连接</b>：先测再存；打开连接时只用一次「列库」请求验证连通，失败才回头取具体原因（不再额外多打一次握手）</li>
-          <li><b>首次连接也快</b>：客户端自带 JVM 名字解析器，驱动不必再对服务端 IP 反解主机名 —— 这段空等实测从 4.5 秒降到约 0.1 秒；域名与 IP 连接走同一套，内网域名照常解析</li>
-        </ul>
-
-        <h2 id="d-sql">执行第一条 SQL</h2>
-        <pre><code>-- 光标在这条语句内时，Ctrl+Enter 只执行这一条
-SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
-        <ul>
-          <li>语句里的 <code>:name</code> 变量从变量库取值：有默认值直接执行，缺的才弹窗补填（见<a class="dlink" href="#d-vars">模板变量</a>）</li>
-          <li>多语句脚本自动分块执行，每段独立计时</li>
-          <li>结果表格支持虚拟滚动、排序、分页、导出与直接编辑；改数据前有确认与事务保护</li>
-        </ul>
-
-        <h2 id="d-mcp">MCP 服务（给 AI 客户端用）</h2>
-        <p>DevX 除了自带 AI 助手，还能把「连接 + 查库」以 <b>MCP（Model Context Protocol）</b>工具的形式交给外部 AI 客户端：Claude Desktop、Cursor、Codex 都能直接查你本地的库。走 stdio，不监听端口，也不需要联网中转。</p>
-        <p>在客户端的 MCP 配置里加一段即可（<code>command</code> 换成你自己的安装路径，客户端内可一键复制）：</p>
-        <pre><code>{ "mcpServers": { "devx": { "command": "&lt;DevX 安装目录&gt;/devx-mcp.exe" } } }</code></pre>
-        <p>Codex 写在 <code>~/.codex/config.toml</code>：<code>[mcp_servers.devx]</code> + <code>command = '...'</code>。重启客户端后，AI 就能看到下面这 10 个工具：</p>
-        <ul>
-          <li><code>devx_list_connections</code> 列出已配置的连接（不含口令），拿到 id 给其它工具用</li>
-          <li><code>devx_list_types</code> 列出支持的数据源类型与运行时能力</li>
-          <li><code>devx_list_databases</code> 列出连接上的库；连接已绑库时附带模式清单</li>
-          <li><code>devx_list_tables</code> 列出某个库下的表与视图（未绑库时必须带上库名）</li>
-          <li><code>devx_search_tables</code> 按关键字模糊搜表 / 视图，最多 50 条</li>
-          <li><code>devx_describe_table</code> 看表结构：列名、类型、可空、主键、默认值</li>
-          <li><code>devx_execute_query</code> 执行 SQL；默认只读，行数与超时受设置页限制</li>
-          <li><code>devx_cancel_query</code> 用 executionId 取消正在跑的查询</li>
-          <li><code>devx_list_history</code> 看近期查询历史（含失败与取消）</li>
-          <li><code>devx_server_info</code> 看服务版本、AI 写入 / 生产保护等开关状态</li>
-        </ul>
-        <ul>
-          <li><b>默认只读</b>：要写数据得给进程加 <code>--allow-write</code>，加上之后仍然受「只读连接 / 生产保护 / 危险语句拦截」三道闸门约束，开关在 <a class="dlink" href="#d-settings">设置 → 安全与会话</a></li>
-          <li><b>命中脱敏规则的列</b>返回摘要或密文，并标出 <code>maskedColumns</code>，见 <a class="dlink" href="#d-mask">数据脱敏</a></li>
-          <li><b>改完立即生效</b>：设置页的「默认连接 / 默认库 / 单次最大行数（默认 2000）/ 默认超时（默认 30 秒）/ 三类工具开关」存在后端，MCP 壳每次调用现读，不用重启客户端</li>
         </ul>
 
         <h2 id="d-ops">服务器运维总览</h2>
@@ -5455,6 +5410,28 @@ SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
           <li><b>表结构编辑</b>：能力按引擎下发，做不到的项直接置灰并说明原因（比如部分引擎不支持字段改名、ClickHouse / Doris 的表选项建表后不可改）；SQLite 只允许改列名</li>
           <li><b>数据传输</b>：关系型与分析型全部支持；SQLite / DuckDB / H2 / Derby 与三种 NoSQL 没有对端写入通道，入口不出现</li>
           <li><b>DDL 查看</b>：能原生取到定义的引擎直接给；Db2 / Derby 按列元数据自拼一份 —— 宁可自拼，也不让「查看 DDL」点开是空的</li>
+        </ul>
+
+        <h2 id="d-conn">创建第一个连接</h2>
+        <ul>
+          <li>左侧树点「<b>新建连接</b>」，选类型，填主机 / 端口 / 库 / 账号口令；文件型数据库（SQLite / DuckDB / H2 / Derby）直接选文件或目录</li>
+          <li><b>口令不回显</b>：保存后再打开只显示「已保存，留空不改」——留空表示沿用旧密码，不是清空</li>
+          <li><b>分组 / 颜色 / 环境</b>：连接可按分组收纳，支持自定义颜色；环境标记里选「生产」就获得 PROD 红徽章与全套写保护</li>
+          <li><b>SSH 隧道</b>：跳板机支持口令或私钥（私钥可带 passphrase），端口默认 22 —— 数据库只在跳板机内网可达时用它；主机公钥走 <code>~/.ssh/known_hosts</code> 加应用自己的钉扎记录，指纹变了会拒绝而不是静默连上</li>
+          <li><b>统一代理</b>：连接弹窗的「代理」页签可选 SSH 跳板机 / SOCKS5 / HTTP CONNECT（账号密码可留空）；测试连接、查询、同步与结构浏览自动走本机转发</li>
+          <li><b>连接级超时</b>：默认连接 10s / 读 600s / 写 300s，字符集 UTF-8，都可按连接单独调；连接数上限也按连接配（默认由程序自适应）</li>
+          <li><b>手改连接串</b>：需要塞特殊参数时可直接写完整 JDBC URL，覆盖默认拼接；驱动是否就绪、下载进度都显示在弹窗底部，缺驱动时先下完再测</li>
+          <li><b>测试连接</b>：先测再存；打开连接时只用一次「列库」请求验证连通，失败才回头取具体原因（不再额外多打一次握手）</li>
+          <li><b>首次连接也快</b>：客户端自带 JVM 名字解析器，驱动不必再对服务端 IP 反解主机名 —— 这段空等实测从 4.5 秒降到约 0.1 秒；域名与 IP 连接走同一套，内网域名照常解析</li>
+        </ul>
+
+        <h2 id="d-sql">执行第一条 SQL</h2>
+        <pre><code>-- 光标在这条语句内时，Ctrl+Enter 只执行这一条
+SELECT * FROM orders WHERE created_at &gt; :dt;</code></pre>
+        <ul>
+          <li>语句里的 <code>:name</code> 变量从变量库取值：有默认值直接执行，缺的才弹窗补填（见<a class="dlink" href="#d-vars">模板变量</a>）</li>
+          <li>多语句脚本自动分块执行，每段独立计时</li>
+          <li>结果表格支持虚拟滚动、排序、分页、导出与直接编辑；改数据前有确认与事务保护</li>
         </ul>
 
         <h2 id="d-editor">SQL 编辑器</h2>
@@ -5749,6 +5726,29 @@ WHERE dt = :dt AND org = :org;</code></pre>
           <li><b>问不清楚会先反问</b>：缺时间范围、口径不明时不硬答，给出 2~3 个自然的追问选项，点一下接着查；追问延续同一份上下文，不用重新交代背景</li>
           <li><b>过程透明可停</b>：「选表思路」会解释这次为什么挑这几张表；生成中可随时点停止；回答尾部照例标注本次消耗的 token</li>
           <li><b>数据边界与 AI 助手一致</b>：只发表结构、样例值与你的问题（逐项见<a class="dlink" href="#d-ai-data">AI 会把什么发给模型</a>），行数据不整表外发</li>
+        </ul>
+
+        <h2 id="d-mcp">MCP 服务（给 AI 客户端用）</h2>
+        <p>DevX 除了自带 AI 助手，还能把「连接 + 查库」以 <b>MCP（Model Context Protocol）</b>工具的形式交给外部 AI 客户端：Claude Desktop、Cursor、Codex 都能直接查你本地的库。走 stdio，不监听端口，也不需要联网中转。</p>
+        <p>在客户端的 MCP 配置里加一段即可（<code>command</code> 换成你自己的安装路径，客户端内可一键复制）：</p>
+        <pre><code>{ "mcpServers": { "devx": { "command": "&lt;DevX 安装目录&gt;/devx-mcp.exe" } } }</code></pre>
+        <p>Codex 写在 <code>~/.codex/config.toml</code>：<code>[mcp_servers.devx]</code> + <code>command = '...'</code>。重启客户端后，AI 就能看到下面这 10 个工具：</p>
+        <ul>
+          <li><code>devx_list_connections</code> 列出已配置的连接（不含口令），拿到 id 给其它工具用</li>
+          <li><code>devx_list_types</code> 列出支持的数据源类型与运行时能力</li>
+          <li><code>devx_list_databases</code> 列出连接上的库；连接已绑库时附带模式清单</li>
+          <li><code>devx_list_tables</code> 列出某个库下的表与视图（未绑库时必须带上库名）</li>
+          <li><code>devx_search_tables</code> 按关键字模糊搜表 / 视图，最多 50 条</li>
+          <li><code>devx_describe_table</code> 看表结构：列名、类型、可空、主键、默认值</li>
+          <li><code>devx_execute_query</code> 执行 SQL；默认只读，行数与超时受设置页限制</li>
+          <li><code>devx_cancel_query</code> 用 executionId 取消正在跑的查询</li>
+          <li><code>devx_list_history</code> 看近期查询历史（含失败与取消）</li>
+          <li><code>devx_server_info</code> 看服务版本、AI 写入 / 生产保护等开关状态</li>
+        </ul>
+        <ul>
+          <li><b>默认只读</b>：要写数据得给进程加 <code>--allow-write</code>，加上之后仍然受「只读连接 / 生产保护 / 危险语句拦截」三道闸门约束，开关在 <a class="dlink" href="#d-settings">设置 → 安全与会话</a></li>
+          <li><b>命中脱敏规则的列</b>返回摘要或密文，并标出 <code>maskedColumns</code>，见 <a class="dlink" href="#d-mask">数据脱敏</a></li>
+          <li><b>改完立即生效</b>：设置页的「默认连接 / 默认库 / 单次最大行数（默认 2000）/ 默认超时（默认 30 秒）/ 三类工具开关」存在后端，MCP 壳每次调用现读，不用重启客户端</li>
         </ul>
 
         <h2 id="d-plugins">插件与技能</h2>
