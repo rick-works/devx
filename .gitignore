@@ -62,8 +62,10 @@ Thumbs.db
 # 线上缺了就只剩「从文件安装」，所以必须入库。
 !/website/plugins/
 # 官网首屏「免费下载」弹层的版本直链清单（由 scripts/release/gen-downloads.mjs 生成）：
-# 线上弹层只读这个本地 JSON，缺失时只能退化为报错提示，所以必须入库。
+# 线上弹层优先用 script 加载 downloads.js（不依赖 fetch）、再降级 downloads.json，
+# 最新版还内联在 index.html 的 dlFallback 里兜底，所以都别忽略。
 !/website/downloads.json
+!/website/downloads.js
 
 # 软著申报材料（用户手册 / 源程序 PDF、配图与生成脚本）：这是提交给版权中心的材料，
 # 体积大、含截图，不进版本库；需要时用 materials/soft-copyright/make_*.py 重新生成。

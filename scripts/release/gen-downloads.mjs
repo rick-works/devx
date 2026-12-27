@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /**
- * 生成官网「免费下载」弹层的数据源：website/downloads.json
+ * 生成官网「免费下载」弹层的数据源：website/downloads.json + website/downloads.js
+ * （弹层优先用 script 标签加载 downloads.js —— 和 sponsors.js 一样的取数方式，
+ *  不依赖 fetch，避免某些网络/插件环境下 fetch 被拦；失败时再降级 fetch、
+ *  最后用 index.html 里内联的最新版 dlFallback 兜底，保证「最新版按钮」永远能出来。）
  *
  * 来源：
  *   ① GitHub Releases API —— 全部版本与资产清单/体积；
@@ -12,7 +15,7 @@
  *   node scripts/release/gen-downloads.mjs
  *   node scripts/release/gen-downloads.mjs --no-gitee   # 全部走 GitHub 直链（Gitee 抽风时用）
  *
- * 发版时在「GitHub Release 资产齐全 + Gitee 附件同步完成」之后跑一次并提交 website/downloads.json。
+ * 发版时在「GitHub Release 资产齐全 + Gitee 附件同步完成」之后跑一次并提交 website/downloads.*。
  * GH_TOKEN 取环境变量，缺省读 ~/.devx/github-token。
  */
 import fs from 'node:fs'
@@ -22,6 +25,8 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const OUT = path.join(ROOT, 'website', 'downloads.json')
+const OUT_JS = path.join(ROOT, 'website', 'downloads.js')
+const SITE = path.join(ROOT, 'website', 'index.html')
 const REPO = 'rick-works/devx'
 const USE_GITEE = !process.argv.includes('--no-gitee')
 
@@ -162,10 +167,30 @@ async function main() {
     versions
   }
   fs.writeFileSync(OUT, JSON.stringify(manifest) + '\n', 'utf8')
+  fs.writeFileSync(OUT_JS, `window.DEVX_DOWNLOADS = ${JSON.stringify(manifest)};\n`, 'utf8')
+  const patched = writeInlineFallback(versions[0])
   const giteeCount = versions.reduce((n, v) => n + v.assets.filter((a) => !a.mirror).length, 0)
   const total = versions.reduce((n, v) => n + v.assets.length, 0)
-  console.log(`已写入 ${path.relative(ROOT, OUT)}：${versions.length} 个版本，${total} 个文件（Gitee 直链 ${giteeCount}，GitHub 直链 ${total - giteeCount}）`)
+  console.log(`已写入 website/downloads.json、website/downloads.js：${versions.length} 个版本，${total} 个文件（Gitee 直链 ${giteeCount}，GitHub 直链 ${total - giteeCount}）`)
+  console.log(`内联最新版兜底（index.html dlFallback）：${patched ? '已更新' : '未找到标记，跳过'}`)
   console.log(`最新：${versions[0]?.tag || '—'}`)
+}
+
+/** 把最新版数据写进 index.html 的 dlFallback 块（offline 兜底：脚本/接口都取不到时仍能下载最新版）。 */
+function writeInlineFallback(latest) {
+  if (!latest || !fs.existsSync(SITE)) return false
+  const MARK_A = '<!-- dl-fallback:start -->'
+  const MARK_B = '<!-- dl-fallback:end -->'
+  const html = fs.readFileSync(SITE, 'utf8')
+  const a = html.indexOf(MARK_A)
+  const b = html.indexOf(MARK_B)
+  if (a < 0 || b < 0 || b < a) return false
+  const payload = JSON.stringify({ tag: latest.tag, version: latest.version, date: latest.date, assets: latest.assets })
+    .replace(/</g, '\\u003c')
+  const block = `${MARK_A}\n        <script id="dlFallback" type="application/json">${payload}</script>\n        ${MARK_B}`
+  const next = html.slice(0, a) + block + html.slice(b + MARK_B.length)
+  if (next !== html) fs.writeFileSync(SITE, next, 'utf8')
+  return true
 }
 
 main().catch((e) => {

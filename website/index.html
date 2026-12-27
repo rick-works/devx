@@ -1431,6 +1431,9 @@
           </div>
           <div class="dl-versions" id="dlVersions"></div>
         </div>
+        <!-- dl-fallback:start -->
+        <script id="dlFallback" type="application/json">{"tag":"v3.2.3","version":"3.2.3","date":"2026-12-27","assets":[{"name":"DevX_3.2.3_x64-setup.exe","size":67847387,"platform":"windows","kind":"setup","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64-setup.exe","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64-setup.exe"},{"name":"DevX_3.2.3_x64_en-US.msi","size":82396871,"platform":"windows","kind":"msi","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64_en-US.msi","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64_en-US.msi"},{"name":"devx-3.2.3-portable.zip","size":81935039,"platform":"windows","kind":"portable","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/devx-3.2.3-portable.zip","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/devx-3.2.3-portable.zip"},{"name":"DevX_3.2.3_aarch64.dmg","size":66494976,"platform":"macos","kind":"dmg-arm64","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_aarch64.dmg","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_aarch64.dmg"},{"name":"DevX_3.2.3_x64.dmg","size":68612096,"platform":"macos","kind":"dmg-x64","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64.dmg","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_x64.dmg"},{"name":"DevX_3.2.3_amd64.deb","size":80090360,"platform":"linux","kind":"deb","url":"https://gitee.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_amd64.deb","mirror":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_amd64.deb"},{"name":"DevX_3.2.3_amd64.AppImage","size":152824312,"platform":"linux","kind":"appimage","url":"https://github.com/rick-works/devx/releases/download/v3.2.3/DevX_3.2.3_amd64.AppImage"}]}</script>
+        <!-- dl-fallback:end -->
       </div>
       <a class="btn btn-ghost lp-btn-lg" href="#docs" data-i18n="hero.docs">查看文档</a>
     </div>
@@ -6333,9 +6336,16 @@ WHERE dt = :dt AND org = :org;</code></pre>
     let failed = false
     let openTag = ''
     let query = ''
+    // 最新版数据内联在页面里（gen-downloads.mjs 生成），脚本/接口都挂掉时也能直接下载最新版
+    const inlineFallback = (() => {
+      try {
+        const el = document.getElementById('dlFallback')
+        const v = el ? JSON.parse(el.textContent) : null
+        return v && v.tag && Array.isArray(v.assets) ? v : null
+      } catch (e) { return null }
+    })()
 
-    const renderLatest = () => {
-      const v = data && data.versions && data.versions[0]
+    const renderLatest = (v) => {
       if (!v) { latestBox.innerHTML = ''; return }
       latestBox.innerHTML = '<div class="dl-ver-headline">'
         + '<span class="dl-ver-tag">' + esc(v.tag) + '</span>'
@@ -6364,41 +6374,46 @@ WHERE dt = :dt AND org = :org;</code></pre>
       }).join('')
     }
     const renderAll = () => {
+      const latest = (data && data.versions && data.versions[0]) || inlineFallback
+      renderLatest(latest)
+      if (data && Array.isArray(data.versions)) { renderVersions(); return }
       if (failed) {
-        latestBox.innerHTML = '<div class="dl-empty">'
-          + esc(L('下载列表加载失败。', 'Could not load the download list.'))
+        listBox.innerHTML = '<div class="dl-empty">'
+          + esc(L('历史版本加载失败。', 'Could not load older versions.'))
           + ' <button type="button" class="dl-retry" data-dl-retry>' + esc(L('重试', 'Retry')) + '</button>'
           + ' <a href="#releases" data-dl-close>' + esc(L('查看版本页', 'Browse releases')) + '</a></div>'
-        listBox.innerHTML = ''
-        return
+      } else {
+        listBox.innerHTML = '<div class="dl-loading">' + esc(L('正在加载版本列表…', 'Loading versions…')) + '</div>'
       }
-      if (!data) {
-        latestBox.innerHTML = '<div class="dl-loading">' + esc(L('正在加载版本列表…', 'Loading versions…')) + '</div>'
-        listBox.innerHTML = ''
-        return
-      }
-      renderLatest()
-      renderVersions()
+    }
+    // 用 <script> 加载 downloads.js（同 sponsors.js，不依赖 fetch，绕开 fetch 被拦的环境）
+    const loadByScript = () => new Promise((resolve) => {
+      const s = document.createElement('script')
+      s.src = 'downloads.js?t=' + Date.now()
+      s.async = true
+      s.onload = () => { s.remove(); resolve(window.DEVX_DOWNLOADS || null) }
+      s.onerror = () => { s.remove(); resolve(null) }
+      document.head.appendChild(s)
+    })
+    const loadByFetch = async () => {
+      const res = await fetch('downloads.json?t=' + Date.now(), { cache: 'no-store' })
+      if (!res.ok) throw new Error('HTTP ' + res.status)
+      return res.json()
     }
     const load = async () => {
       if (data || loading) return
       loading = true
       failed = false
       renderAll()
-      // 边缘节点瞬时 404 / 网络抖动时自动重试（最多 3 次），查询串顺便绕过中间缓存
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        try {
-          const res = await fetch('downloads.json?t=' + Date.now(), { cache: 'no-store' })
-          if (!res.ok) throw new Error('HTTP ' + res.status)
-          const json = await res.json()
-          if (!json || !Array.isArray(json.versions)) throw new Error('bad manifest')
-          data = json
-          break
-        } catch (e) {
-          if (attempt < 3) await new Promise((r) => setTimeout(r, 700 * attempt))
-        }
+      try {
+        let json = window.DEVX_DOWNLOADS
+        if (!json || !Array.isArray(json.versions)) json = await loadByScript()
+        if (!json || !Array.isArray(json.versions)) json = await loadByFetch()
+        if (!json || !Array.isArray(json.versions)) throw new Error('bad manifest')
+        data = json
+      } catch (e) {
+        failed = true
       }
-      failed = !data
       loading = false
       renderAll()
     }
@@ -6422,6 +6437,8 @@ WHERE dt = :dt AND org = :org;</code></pre>
       if (e.target.closest('[data-dl-close]')) setOpen(false)
     })
     listBox.addEventListener('click', (e) => {
+      if (e.target.closest('[data-dl-retry]')) { load(); return }
+      if (e.target.closest('[data-dl-close]')) { setOpen(false); return }
       const head = e.target.closest('.dl-ver-head')
       if (!head) return
       // 重绘会把被点的按钮从 DOM 摘掉，事件继续冒泡到 document 时 picker.contains(target) 为 false，
