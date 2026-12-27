@@ -326,8 +326,14 @@ html[data-theme="dark"] .el-popper.ai-model-dropdown.ai-model-picker-pop {
   box-shadow: none !important;
 }
 .ai-model-picker-pop .el-popper__arrow { display: none; }
-.ai-model-picker-pop .mp-wrap { display: flex; align-items: flex-start; gap: 8px; }
+/* el-dropdown 把内容包在 el-scrollbar 里（overflow:hidden），会把浮到列表左侧的详情卡片裁掉 */
+.ai-model-picker-pop .el-scrollbar,
+.ai-model-picker-pop .el-scrollbar__wrap { overflow: visible !important; }
+/* 详情卡片脱离文档流、浮在列表左侧：弹层宽度恒等于列表宽度，
+   悬停/取消悬停时列表位置一动不动（否则详情一出现整块被撑宽，列表跟着跳）。 */
+.ai-model-picker-pop .mp-wrap { position: relative; display: flex; align-items: flex-start; gap: 8px; }
 .ai-model-picker-pop .mp-detail {
+  position: absolute; right: calc(100% + 8px); bottom: 0;
   width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 9px;
   padding: 10px 12px 11px; border-radius: 8px;
   border: 1px solid var(--dc-border); background: var(--dc-bg-card);
@@ -392,6 +398,7 @@ html[data-theme="dark"] .el-popper.ai-model-dropdown.ai-model-picker-pop {
 @media (max-width: 620px) {
   .el-popper.ai-model-dropdown.ai-model-picker-pop { max-width: calc(100vw - 16px); }
   .ai-model-picker-pop .mp-wrap { flex-direction: column; }
+  .ai-model-picker-pop .mp-detail { position: static; right: auto; bottom: auto; }
   .ai-model-picker-pop .mp-detail, .ai-model-picker-pop .mp-list { width: 100%; box-sizing: border-box; }
 }
 
