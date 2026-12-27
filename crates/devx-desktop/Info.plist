@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- 语音输入（Web Speech API）在 WKWebView 里由系统 Speech 框架与麦克风驱动，
+       缺少用途说明时识别直接失败（service-not-allowed）或崩溃。 -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>DevX 语音输入需要使用麦克风，把您说的话转成文字填进输入框。</string>
+  <key>NSSpeechRecognitionUsageDescription</key>
+  <string>DevX 语音输入使用系统语音识别把语音转换成文字。</string>
+</dict>
+</plist>

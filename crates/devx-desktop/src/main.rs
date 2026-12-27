@@ -1318,6 +1318,14 @@ fn main() {
             // 代价只是"往窗口里拖系统文件"不再有 Tauri 事件 —— 本来也没人用。
             let builder = builder.disable_drag_drop_handler();
 
+            // 语音输入（Web Speech API）要麦克风：wry 只在设置了权限处理器时才挂钩子，
+            // 否则 WebView2 的麦克风请求没人应答（表现是点了麦克风没反应 / not-allowed）。
+            // 只放行麦克风，其余权限保持 WebView 默认行为。
+            let builder = builder.on_permission_request(|_, kind| match kind {
+                tauri::webview::PermissionKind::Microphone => tauri::webview::PermissionResponse::Allow,
+                _ => tauri::webview::PermissionResponse::Default,
+            });
+
             let window = builder.build()?;
 
             // 判据：无边框后内外尺寸只差一圈**窗口边框**（十几个逻辑像素，随 DPI 取整）；

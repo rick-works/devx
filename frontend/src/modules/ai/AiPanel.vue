@@ -1663,12 +1663,11 @@ const onComposeInput = () => {
   syncAt()
 }
 
-// ===== 语音输入：浏览器 Web Speech API（Chrome / Edge 内置语音识别，零依赖、无需后端与密钥） =====
+// ===== 语音输入：浏览器 Web Speech API（Chrome / Edge / 桌面 WebView 内置语音识别，零依赖） =====
 const voiceSupported = !!(window.SpeechRecognition || window.webkitSpeechRecognition)
-// Electron 的 Chromium 默认未配置语音服务密钥，识别必然失败 —— 桌面版直接不显示语音按钮
-const voiceInDesktop = navigator.userAgent.toLowerCase().includes('electron')
-// 仅当 API 存在且非桌面版时才展示按钮：不可用时不留按钮
-const voiceUsable = voiceSupported && !voiceInDesktop
+// 桌面壳（Tauri）已在原生侧放行麦克风权限并补齐平台声明（Windows WebView2 语音服务开关 /
+// macOS Info.plist 用途说明与音频输入授权），这里只按能力检测决定是否展示按钮
+const voiceUsable = voiceSupported
 const listening = ref(false)
 let recognizer = null
 let voiceBase = ''   // 开始识别时输入框已有的内容，识别文本追加在其后
@@ -1683,7 +1682,7 @@ const toggleVoice = () => {
   if (!SR) return
   const rec = new SR()
   recognizer = rec
-  rec.lang = 'zh-CN'
+  rec.lang = locale.value === 'en-US' ? 'en-US' : 'zh-CN'
   rec.continuous = true      // 持续识别，支持长句
   rec.interimResults = true  // 中间结果实时上屏，像打字一样有反馈
   voiceBase = aiInput.value ? aiInput.value.replace(/\s+$/, '') + ' ' : ''
@@ -1703,6 +1702,10 @@ const toggleVoice = () => {
     if (e.error === 'no-speech' || e.error === 'aborted') return
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
       ElMessage.error(t('ai.micDenied'))
+    } else if (e.error === 'network') {
+      ElMessage.error(t('ai.voiceNetwork'))
+    } else if (e.error === 'audio-capture') {
+      ElMessage.error(t('ai.voiceNoMic'))
     } else {
       ElMessage.warning(t('ai.voiceUnavailable', { detail: e.error }))
     }

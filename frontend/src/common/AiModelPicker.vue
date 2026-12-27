@@ -13,7 +13,7 @@
     </button>
     <template #dropdown>
       <div class="mp-wrap">
-        <!-- 左侧：已选模型详情 + 思考强度 / 上下文（自动选择时不显示，自动模式没有可调的模型参数） -->
+        <!-- 左侧：当前（或悬停）模型详情 + 思考强度 / 上下文（自动选择且未悬停时不显示） -->
         <div v-if="activeModel" class="mp-detail">
           <div class="mp-head">
             <div class="mp-name">{{ activeModel.name || activeModel.model }}</div>
@@ -179,13 +179,14 @@ const currentLabel = computed(() => {
 const isAutoSelected = computed(() => !props.modelValue || props.modelValue === 'auto')
 
 const activeModel = computed(() => {
-  // 自动选择时不展示任何模型的参数设置卡片（按任务类型自动挑，没有固定模型可调）
-  if (isAutoSelected.value) return null
   const list = Array.isArray(props.models) ? props.models : []
+  // 悬停任意模型项都展示它的配置卡片（自动选择时也能悬停预览某个模型的参数）
   if (hoverId.value) {
     const hovered = list.find(m => m.id === hoverId.value)
     if (hovered) return hovered
   }
+  // 自动选择且没有悬停时不展示固定模型的参数卡片
+  if (isAutoSelected.value) return null
   return list.find(m => m.id === props.modelValue) || null
 })
 
