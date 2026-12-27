@@ -182,6 +182,18 @@ node scripts/release/sync-release-notes.mjs v2.3.3
 - push 到 `master` 会自动触发 Cloudflare Pages 部署（约 20 秒生效），**不需要手动发布**。
 - 想先改源不发布：加 `--no-push`。
 
+### 4b. 刷新官网「免费下载」直链清单
+
+官网首屏「免费下载」弹层的版本与直接下载链接来自 `website/downloads.json`：GitHub Release 给资产清单与体积，Gitee Release 有附件时优先用 Gitee 直链（AppImage 只在 GitHub）。**必须在 CI 出完包、且 `sync-gitee.ps1 v<版本>` 同步完附件之后跑**，否则新版本缺文件或没有 Gitee 直链：
+
+```powershell
+node scripts/release/gen-downloads.mjs        # 生成 website/downloads.json
+git add website/downloads.json; git commit -m "docs: 刷新官网下载清单 v2.3.4"; git push ...
+```
+
+- `--no-gitee`：Gitee 页面抽风时全部用 GitHub 直链兜底。
+- 官网已删掉顶部/底部「免费下载」入口，首屏按钮点击展开版本列表：最新版直接列平台按钮，更多版本可搜索、点版本展开平台按钮，点按钮直接下载文件（不跳转发布页）。
+
 ### 5. 同步 Homebrew cask（最后一步）
 
 ```powershell

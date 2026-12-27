@@ -156,10 +156,6 @@
   .nav-links a { color: var(--dim); font-weight: 500; transition: color .15s; }
   .nav-links a:hover { color: var(--text); }
   .nav-links a.active { color: var(--primary); font-weight: 700; }
-  .nav-cta {
-    background: linear-gradient(135deg, var(--primary), var(--primary-2));
-    color: #fff !important; padding: 7px 18px; border-radius: 8px; font-weight: 600;
-  }
   /* 导航底部的渐变流光线（科技感细节）：只在滚动后出现，顶部不画线 */
   nav::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; pointer-events: none;
@@ -483,23 +479,7 @@
   .stat:hover .n { filter: drop-shadow(0 0 14px rgba(79, 140, 255, .55)); }
   .stat .t { color: var(--dim); font-size: 13.5px; margin-top: 8px; letter-spacing: .3px; }
 
-  /* ===== CTA ===== */
-  .final {
-    text-align: center; padding: calc(var(--sec-y) * 1.1) 24px;
-    /* 与 #workflow 同一体型：宽 1072 的圆角带子，背景半透明让星空透出来 */
-    max-width: min(calc(var(--content) - 48px), calc(100% - 48px));
-    /* 与页脚之间留出呼吸空间：圆角带子的下沿不要贴着版权行，也别贴在分隔线上 */
-    margin: 0 auto clamp(44px, 5vw, 68px);
-    background:
-      radial-gradient(500px 260px at 50% 0%, var(--band-glow), transparent 70%),
-      var(--band);
-    /* 同 #workflow：边框走 inset 阴影，不占布局 */
-    border-radius: 20px; box-shadow: inset 0 0 0 1px var(--border);
-  }
-  .final .wrap { max-width: none; padding: 0; }
-  .final h2 { font-size: clamp(26px, 4vw, 38px); margin-bottom: 14px; }
-  .final p { color: var(--dim); margin-bottom: 34px; }
-
+  /* ===== 页面底部 CTA 已移除：直接进页脚 ===== */
   footer { border-top: 1px solid var(--border); padding: 34px 0; color: var(--dim); font-size: 13.5px; }
   .foot-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 
@@ -1077,12 +1057,6 @@
       linear-gradient(90deg, rgba(17,21,28,.04) 1px, transparent 1px);
     background-size: auto, auto, 56px 56px, 56px 56px;
   }
-  .lp-eyebrow {
-    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
-    border: 1px solid var(--border); border-radius: 999px; background: var(--panel);
-    color: var(--dim); font-size: 12.5px; letter-spacing: .04em;
-  }
-  .lp-eyebrow::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
   .lp-hero h1 {
     margin: 22px 0 18px; font-size: clamp(36px, 6.2vw, 66px); line-height: 1.16;
     font-weight: 820; letter-spacing: -.01em; text-wrap: balance;
@@ -1092,6 +1066,84 @@
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
   .lp-btn-lg { padding: 13px 28px; font-size: 15px; }
+
+  /* ===== 首屏「免费下载」版本选择弹层 =====
+     弹层挂在 .cta-row（整行居中）下方：相对 .cta-row 定位，屏幕上永远居中显示，
+     不随触发按钮的宽度偏移。.lp-hero 放开 overflow，否则面板会被 Hero 裁掉。 */
+  .lp-hero { overflow: visible; }
+  .cta-row { position: relative; }
+  .dl-picker { display: inline-flex; }
+  .dl-toggle { font-family: inherit; cursor: pointer; border: 0; }
+  .dl-caret { width: 16px; height: 16px; flex-shrink: 0; transition: transform .18s ease; }
+  .dl-toggle[aria-expanded="true"] .dl-caret { transform: rotate(180deg); }
+  .dl-panel {
+    position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+    width: min(460px, calc(100vw - 24px)); max-height: min(60vh, 500px);
+    display: flex; flex-direction: column; text-align: left; z-index: 110;
+    padding: 14px 14px 10px; border-radius: 14px;
+    border: 1px solid var(--border); background: var(--card);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, .5);
+  }
+  .dl-panel[hidden] { display: none; }
+  html[data-theme="light"] .dl-panel { box-shadow: 0 22px 60px rgba(17, 24, 39, .18); }
+  .dl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 2px 10px; }
+  .dl-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .dl-src { font-size: 11.5px; color: var(--dim); white-space: nowrap; }
+  .dl-ver-headline { display: flex; align-items: center; gap: 8px; margin: 0 2px 9px; }
+  .dl-ver-tag { font-family: "SF Mono", ui-monospace, Consolas, monospace; font-size: 14px; font-weight: 800; }
+  .dl-pill {
+    font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  }
+  .dl-date { font-size: 11.5px; color: var(--dim); margin-left: auto; white-space: nowrap; }
+  .dl-assets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .dl-btn {
+    display: flex; flex-direction: column; gap: 1px; min-width: 0;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--panel);
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .dl-btn:hover { border-color: var(--primary); background: rgba(79, 140, 255, .1); transform: translateY(-1px); }
+  .dl-btn.is-primary {
+    border-color: rgba(91, 141, 239, .55);
+    background: linear-gradient(180deg, rgba(91, 141, 239, .16), rgba(124, 107, 240, .08));
+  }
+  .dl-btn-t { font-size: 12.5px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dl-btn-s { font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dl-sep { display: flex; align-items: center; gap: 10px; margin: 13px 2px 9px; font-size: 11.5px; color: var(--dim); letter-spacing: .04em; }
+  .dl-sep::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .dl-search {
+    display: flex; align-items: center; gap: 7px; padding: 0 9px; margin: 0 2px 8px;
+    height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg-soft);
+  }
+  .dl-search:focus-within { border-color: var(--primary); }
+  .dl-search svg { width: 14px; height: 14px; color: var(--dim); flex-shrink: 0; }
+  .dl-search input {
+    flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
+    color: var(--text); font-size: 12.5px; font-family: inherit;
+  }
+  .dl-search input::placeholder { color: var(--dim); opacity: .75; }
+  .dl-versions { overflow-y: auto; margin: 0 -4px; padding: 0 4px 2px; scrollbar-width: thin; }
+  .dl-ver-item { border-bottom: 1px solid var(--border); }
+  .dl-ver-item:last-child { border-bottom: 0; }
+  .dl-ver-head {
+    display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 4px;
+    border: 0; border-radius: 7px; background: transparent; color: var(--text);
+    font-family: inherit; cursor: pointer; text-align: left;
+  }
+  .dl-ver-head:hover { background: var(--panel); }
+  .dl-ver { font-family: "SF Mono", ui-monospace, Consolas, monospace; font-size: 12.5px; font-weight: 700; }
+  .dl-count { font-size: 11.5px; color: var(--dim); margin-left: auto; }
+  .dl-ver-head .dl-caret { width: 14px; height: 14px; color: var(--dim); }
+  .dl-ver-item.open .dl-ver-head .dl-caret { transform: rotate(180deg); }
+  .dl-ver-body { display: none; padding: 0 4px 10px; }
+  .dl-ver-item.open .dl-ver-body { display: block; }
+  .dl-empty, .dl-loading { padding: 16px 4px; font-size: 12.5px; color: var(--dim); text-align: center; }
+  .dl-empty a { color: var(--primary); }
+  @media (max-width: 520px) {
+    .dl-assets { grid-template-columns: 1fr; }
+    .dl-panel { padding: 12px 10px 8px; }
+  }
   .lp-hero-meta { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 22px; margin-top: 24px; color: var(--dim); font-size: 12.5px; }
   .lp-hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
   .lp-hero-meta span::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: .8; }
@@ -1339,7 +1391,6 @@
         <a href="#docs" data-i18n="nav.docs">文档</a>
         <a href="#plugins" data-i18n="nav.plugins">插件</a>
         <a href="#releases" data-i18n="nav.releases">版本</a>
-        <a class="nav-cta" href="#download" data-i18n="nav.download">免费下载</a>
       </div>
       <button class="lang-toggle" id="langToggle" type="button" aria-label="切换到英文" title="Switch to English"><span class="lang-ic">中</span></button>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换到浅色模式" title="切换深色 / 浅色">
@@ -1358,10 +1409,27 @@
   <div class="orb a"></div>
   <div class="orb b"></div>
   <div class="wrap">
-    <span class="lp-eyebrow reveal" data-i18n="hero.eyebrow">DevX v3.0 · 一站式 AI 开发与运维工作平台</span>
     <h1 class="reveal" data-i18n-html="hero.title">一站式 <span class="grad">AI 开发</span><br/>与 <span class="grad2">运维工作平台</span></h1>
     <div class="cta-row reveal">
-      <a class="btn btn-primary lp-btn-lg" href="https://gitee.com/rick-works/devx/releases" target="_blank" rel="noopener" data-i18n="hero.download">免费下载</a>
+      <div class="dl-picker" id="dlPicker">
+        <button class="btn btn-primary lp-btn-lg dl-toggle" type="button" id="dlToggle" aria-haspopup="true" aria-expanded="false" aria-controls="dlPanel">
+          <span data-i18n="hero.download">免费下载</span>
+          <svg class="dl-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="dl-panel" id="dlPanel" role="dialog" aria-label="选择版本直接下载" hidden>
+          <div class="dl-top">
+            <span class="dl-title" data-i18n="dl.title">选择平台，点击直接下载</span>
+            <span class="dl-src" data-i18n="dl.src">直连下载 · 不跳转发布页</span>
+          </div>
+          <div class="dl-latest" id="dlLatest"></div>
+          <div class="dl-sep"><span data-i18n="dl.older">更多版本</span></div>
+          <div class="dl-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="dlSearch" type="search" autocomplete="off" spellcheck="false" data-i18n-ph="dl.searchPh" placeholder="搜索版本号，如 3.2.2">
+          </div>
+          <div class="dl-versions" id="dlVersions"></div>
+        </div>
+      </div>
       <a class="btn btn-ghost lp-btn-lg" href="#docs" data-i18n="hero.docs">查看文档</a>
     </div>
   </div>
@@ -5782,17 +5850,6 @@ WHERE dt = :dt AND org = :org;</code></pre>
 
 
 
-<section id="download" class="final">
-  <div class="wrap">
-    <h2 data-i18n="final.title">准备把开发与运维收进一个平台了吗？</h2>
-    <p data-i18n="final.sub">免费 · 开源 · Windows / macOS / Linux · 无需注册，下载即用</p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases" target="_blank" rel="noopener" data-i18n="final.cta">前往下载</a>
-      <a class="btn btn-ghost" href="#docs" data-i18n="final.docs">先看文档</a>
-    </div>
-  </div>
-</section>
-
 <footer>
   <div class="wrap foot-inner">
     <div class="foot-left">
@@ -5885,22 +5942,20 @@ WHERE dt = :dt AND org = :org;</code></pre>
   "feat.docs": "Read the full docs →",
   "feat.sub": "Everyday development and operations tools in one workbench, with AI throughout. Every module is documented in full.",
   "feat.title": "All-in-one AI Dev & Ops platform",
-  "final.cta": "Go to download",
-  "final.docs": "Read the docs",
-  "final.sub": "Free · Windows / macOS / Linux · no sign-up, download and go",
-  "final.title": "Ready to bring development and operations into one platform?",
+  "dl.title": "Pick a platform and download directly",
+  "dl.src": "Direct file download · no release page",
+  "dl.older": "More versions",
+  "dl.searchPh": "Search a version, e.g. 3.2.2",
   "foot.copyright": "© 2026 DevX · a mind for your databases",
   "foot.tagline": "All-in-one AI Dev & Ops platform · runs locally, data stays on your network",
   "hero.docs": "Read the docs",
   "hero.download": "Free download",
-  "hero.eyebrow": "DevX v3.0 · All-in-one AI Dev & Ops Platform",
   "hero.meta1": "Runs locally · data stays on your network",
   "hero.meta2": "Windows · macOS · Linux",
   "hero.meta3": "Desktop · Web · CLI · MCP",
   "hero.sub": "DevX (Dev + X) brings everyday development and operations tools into one workbench, with AI throughout. Runs locally — your data stays on your network.",
   "hero.title": "All-in-one <span class=\"grad\">AI Dev</span><br/>&amp; <span class=\"grad2\">Ops Platform</span>",
   "nav.docs": "Docs",
-  "nav.download": "Free download",
   "nav.features": "Features",
   "nav.home": "Home",
   "nav.plugins": "Plugins",
@@ -5950,6 +6005,11 @@ WHERE dt = :dt AND org = :org;</code></pre>
       if (n.dataset.zhHtml == null) n.dataset.zhHtml = n.innerHTML;
       var v = lang === 'en' ? EN[n.getAttribute('data-i18n-html')] : null;
       n.innerHTML = v != null ? v : n.dataset.zhHtml;
+    });
+    each('[data-i18n-ph]', function (n) {
+      if (n.dataset.zhPh == null) n.dataset.zhPh = n.getAttribute('placeholder') || '';
+      var v = lang === 'en' ? EN[n.getAttribute('data-i18n-ph')] : null;
+      n.setAttribute('placeholder', v != null ? v : n.dataset.zhPh);
     });
     if (lang === 'en') {
       root.setAttribute('lang', 'en');
@@ -6030,7 +6090,7 @@ WHERE dt = :dt AND org = :org;</code></pre>
   // 每个区块都要登记：漏登记的区块滚到它时不会点亮自己，而是**继续显示上一个区块的高亮** ——
   // 表现就是"点赞助、亮的却是安全"（此前 #sponsor 与 #releases 都漏了）。
   const navMap = { features: 1 }
-  const navItems = [...document.querySelectorAll('.nav-links a:not(.nav-cta)')]
+  const navItems = [...document.querySelectorAll('.nav-links a')]
   const setActive = (i) => navItems.forEach((a, j) => a.classList.toggle('active', j === i))
   setActive(0)
   // 顶栏底色：页面顶部与 Hero 同底色（透明），滚出一点再补玻璃底；
@@ -6216,7 +6276,6 @@ WHERE dt = :dt AND org = :org;</code></pre>
     leaveVersionMode(true)
   }
   ;[1].forEach(i => navItems[i].addEventListener('click', exitExclusiveModes))
-  document.querySelectorAll('.nav-links a.nav-cta').forEach(a => a.addEventListener('click', exitExclusiveModes))
   // 刷新一律回首页：不按 hash 直开文档/版本视图（进入视图时会清掉 URL hash）
   // 回到顶部时点亮「首页」（独占视图下保持各自点亮）
   window.addEventListener('scroll', () => {
@@ -6228,6 +6287,157 @@ WHERE dt = :dt AND org = :org;</code></pre>
       else setActive(0)
     }
   }, { passive: true })
+
+  // ---------- 首屏「免费下载」：展开版本列表，点平台按钮直接下载 ----------
+  ;(() => {
+    const picker = document.getElementById('dlPicker')
+    const toggle = document.getElementById('dlToggle')
+    const panel = document.getElementById('dlPanel')
+    const latestBox = document.getElementById('dlLatest')
+    const listBox = document.getElementById('dlVersions')
+    const search = document.getElementById('dlSearch')
+    if (!picker || !toggle || !panel || !latestBox || !listBox) return
+    const isEn = () => document.documentElement.getAttribute('data-lang') === 'en'
+    const L = (zh, en) => (isEn() ? en : zh)
+    const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+    const ASSET_LABEL = {
+      setup: ['Windows 安装版', 'Windows installer'],
+      msi: ['Windows MSI', 'Windows MSI'],
+      portable: ['Windows 免安装版', 'Windows portable'],
+      'dmg-arm64': ['macOS · Apple 芯片', 'macOS · Apple silicon'],
+      'dmg-x64': ['macOS · Intel', 'macOS · Intel'],
+      deb: ['Linux · Debian / Ubuntu', 'Linux · Debian / Ubuntu'],
+      appimage: ['Linux · AppImage', 'Linux · AppImage']
+    }
+    const fmtSize = (n) => {
+      if (!n) return ''
+      return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : (n / 1024).toFixed(1) + ' KB'
+    }
+    const extOf = (name) => {
+      const m = String(name || '').match(/(\.[A-Za-z0-9]+)$/)
+      return m ? m[1] : ''
+    }
+    const assetHTML = (v) => '<div class="dl-assets">' + (v.assets || []).map((a) => {
+      const lab = ASSET_LABEL[a.kind] || [a.kind || 'file', a.kind || 'file']
+      const sub = [extOf(a.name), fmtSize(a.size)].filter(Boolean).join(' · ')
+      const primary = a.kind === 'setup' ? ' is-primary' : ''
+      return '<a class="dl-btn' + primary + '" href="' + esc(a.url) + '" download title="' + esc(a.name) + '" rel="noopener">'
+        + '<span class="dl-btn-t">' + esc(L(lab[0], lab[1])) + '</span>'
+        + '<span class="dl-btn-s">' + esc(sub) + '</span></a>'
+    }).join('') + '</div>'
+    const CARET = '<svg class="dl-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+
+    let data = null
+    let loading = false
+    let failed = false
+    let openTag = ''
+    let query = ''
+
+    const renderLatest = () => {
+      const v = data && data.versions && data.versions[0]
+      if (!v) { latestBox.innerHTML = ''; return }
+      latestBox.innerHTML = '<div class="dl-ver-headline">'
+        + '<span class="dl-ver-tag">' + esc(v.tag) + '</span>'
+        + '<span class="dl-pill">' + esc(L('最新版', 'Latest')) + '</span>'
+        + '<span class="dl-date">' + esc(v.date || '') + '</span></div>'
+        + assetHTML(v)
+    }
+    const renderVersions = () => {
+      const all = (data && data.versions) || []
+      if (!all.length) { listBox.innerHTML = ''; return }
+      const q = query.trim().toLowerCase()
+      const older = all.slice(1).filter((v) => !q || String(v.tag).toLowerCase().includes(q) || String(v.version).includes(q))
+      if (!older.length) {
+        listBox.innerHTML = '<div class="dl-empty">' + esc(q ? L('没有匹配的版本', 'No matching version') : L('暂无更多版本', 'No older versions yet')) + '</div>'
+        return
+      }
+      listBox.innerHTML = older.map((v) => {
+        const open = openTag === v.tag
+        return '<div class="dl-ver-item' + (open ? ' open' : '') + '">'
+          + '<button class="dl-ver-head" type="button" data-tag="' + esc(v.tag) + '" aria-expanded="' + open + '">'
+          + '<span class="dl-ver">' + esc(v.tag) + '</span>'
+          + '<span class="dl-date">' + esc(v.date || '') + '</span>'
+          + '<span class="dl-count">' + esc((v.assets || []).length + ' ' + L('个文件', 'files')) + '</span>'
+          + CARET + '</button>'
+          + '<div class="dl-ver-body">' + assetHTML(v) + '</div></div>'
+      }).join('')
+    }
+    const renderAll = () => {
+      if (failed) {
+        latestBox.innerHTML = '<div class="dl-empty">'
+          + esc(L('下载列表加载失败，请刷新重试。', 'Could not load the download list. Please refresh and try again.'))
+          + ' <a href="#releases" data-dl-close>' + esc(L('查看版本页', 'Browse releases')) + '</a></div>'
+        listBox.innerHTML = ''
+        return
+      }
+      if (!data) {
+        latestBox.innerHTML = '<div class="dl-loading">' + esc(L('正在加载版本列表…', 'Loading versions…')) + '</div>'
+        listBox.innerHTML = ''
+        return
+      }
+      renderLatest()
+      renderVersions()
+    }
+    const load = async () => {
+      if (data || loading) return
+      loading = true
+      failed = false
+      renderAll()
+      try {
+        const res = await fetch('downloads.json', { cache: 'no-cache' })
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+        const json = await res.json()
+        if (!json || !Array.isArray(json.versions)) throw new Error('bad manifest')
+        data = json
+      } catch (e) {
+        failed = true
+        data = null
+      } finally {
+        loading = false
+        renderAll()
+      }
+    }
+    const setOpen = (open) => {
+      panel.hidden = !open
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false')
+      if (open) load()
+    }
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation()
+      setOpen(panel.hidden)
+    })
+    document.addEventListener('click', (e) => {
+      if (!panel.hidden && !picker.contains(e.target)) setOpen(false)
+    })
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) setOpen(false)
+    })
+    latestBox.addEventListener('click', (e) => {
+      if (e.target.closest('[data-dl-close]')) setOpen(false)
+    })
+    listBox.addEventListener('click', (e) => {
+      const head = e.target.closest('.dl-ver-head')
+      if (!head) return
+      // 重绘会把被点的按钮从 DOM 摘掉，事件继续冒泡到 document 时 picker.contains(target) 为 false，
+      // 会被「点外面关闭」误判 —— 这里先截住。
+      e.stopPropagation()
+      const tag = head.getAttribute('data-tag') || ''
+      openTag = openTag === tag ? '' : tag
+      const st = listBox.scrollTop
+      renderVersions()
+      listBox.scrollTop = st
+    })
+    if (search) {
+      search.addEventListener('input', () => {
+        query = search.value || ''
+        openTag = ''
+        renderVersions()
+      })
+    }
+    const langToggle = document.getElementById('langToggle')
+    if (langToggle) langToggle.addEventListener('click', () => renderAll())
+    renderAll()
+  })()
 
   // ---------- 版本记录折叠 ----------
   // 已有 120 个版本，一次全铺出来整页三万多像素（用户根本翻不到底）。
