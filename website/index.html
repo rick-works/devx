@@ -1762,14 +1762,33 @@
     <h2 class="sec-title reveal" data-eyebrow="RELEASES">版本</h2>
 
     <div class="rel-timeline">
-      <!-- v3.2.0（最新） -->
+      <!-- v3.2.1（最新） -->
+      <article class="rel-item reveal">
+        <div class="rel-rail"><span class="rel-dot"></span></div>
+        <div class="rel-body">
+          <div class="rel-head">
+            <span class="rel-ver">v3.2.1</span>
+            <span class="rel-tag tag-patch">修订版</span>
+            <span class="rel-tag tag-latest">最新</span>
+            <span class="rel-date">2026-12-27</span>
+          </div>
+          <ul class="rel-notes">
+            <li><b>修复 Windows RDP 主机上传文件报 WinRM 500：目标为只读盘（如系统安装盘 D:）、目录不存在或没有写入权限时，直接给出具体中文原因（例如「无法在目标目录写入文件（目标为只读介质或没有写入权限）：D:\」），不再显示「发送 WinRM 标准输入失败……The pipe has been ended」；上传前先校验目标，避免传完数据才失败。</b></li>
+            <li><b>修复远程文件下载不询问保存位置：SSH 与 RDP 主机文件列表点「下载」先弹出保存 / 另存为对话框（桌面版用系统另存为，浏览器用文件保存选择器），可自行选择保存目录，点取消则不会下载。</b></li>
+          </ul>
+          <div class="rel-links">
+            <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.1" target="_blank" rel="noopener">发布说明</a>
+            <a class="btn btn-ghost" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.1" target="_blank" rel="noopener">下载 v3.2.1</a>
+          </div>
+        </div>
+      </article>
+      <!-- v3.2.0 -->
       <article class="rel-item reveal">
         <div class="rel-rail"><span class="rel-dot"></span></div>
         <div class="rel-body">
           <div class="rel-head">
             <span class="rel-ver">v3.2.0</span>
             <span class="rel-tag tag-minor">小版本</span>
-            <span class="rel-tag tag-latest">最新</span>
             <span class="rel-date">2026-12-27</span>
           </div>
           <ul class="rel-notes">

@@ -1,5 +1,9 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.1": [
+    "Fixed WinRM 500 errors when uploading files to a Windows RDP host: read-only drives (such as the Windows install disk D:), missing folders or missing write permission now show a clear reason (e.g. \"Cannot write to the target folder (read-only medium or no write permission): D:\") instead of \"sending WinRM stdin failed ... The pipe has been ended\"; the target is checked before data is sent.",
+    "Fixed remote file download not asking where to save: clicking Download in the SSH and RDP file lists now opens a save dialog first (native Save As in the desktop app, the file save picker in browsers) so you choose the folder, and cancelling does not download."
+  ],
   "v3.2.0": [
     "Windows hosts are now on par with SSH hosts: terminals, file management, host metrics, processes / services / ports / logs and quick commands all work on RDP hosts over WinRM, with an interactive PowerShell terminal; Windows hosts reached through a jump host or proxy work the same way.",
     "Windows file browsing shows real paths and drives: the root is shown as \"This PC\" and drives list their volume label plus total / free space (e.g. \"Local Disk (C:)\"); new folder / upload / delete are hidden where they make no sense; large transfers are chunked and byte-exact.",
