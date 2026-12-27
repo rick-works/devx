@@ -4872,6 +4872,8 @@ watch([currentModelLabel, () => ctxTables.value.length, () => locale.value], () 
 .composer-bar .icon-only .skill-btn-tx,
 .composer-bar .icon-only .composer-enhance .prompt-btn-tx,
 .composer-bar .icon-only .composer-restore .prompt-btn-tx,
+.composer-bar .composer-enhance.icon-only .prompt-btn-tx,
+.composer-bar .composer-restore.icon-only .prompt-btn-tx,
 .composer-bar .icon-only .ai-mode-tx { display: none; }
 .composer-prompt-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .composer-enhance, .composer-restore {
