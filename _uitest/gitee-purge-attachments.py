@@ -14,7 +14,7 @@ import urllib.request
 
 API = "https://gitee.com/api/v5/repos/rick-works/devx"
 # 保留最新版 + 上一版（够腾出配额即可，别把能下的历史版本都清了）
-KEEP = {"v3.2.1", "v3.2.0"}
+KEEP = {"v3.2.2", "v3.2.1"}
 APPLY = "--apply" in sys.argv
 
 tok = open(os.path.expanduser("~/.devx/gitee-token"), encoding="utf-8").read().strip()
