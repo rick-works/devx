@@ -1453,7 +1453,7 @@
           <button type="button" class="lp-ws-tab" data-ws="tools" data-shot="9" data-i18n="ws.tools">常用工具</button>
           <button type="button" class="lp-ws-tab" data-ws="notes" data-shot="10" data-i18n="ws.notes">笔记</button>
         </div>
-        <span class="lp-stage-badge" data-i18n="stage.badge">v3.0.0 · 本地运行</span>
+        <span class="lp-stage-badge"><span id="stageVer">v3.2.3</span> · <span data-i18n="stage.local">本地运行</span></span>
       </div>
       <div class="shots" id="shotsBox">
         <div class="shots-viewport">
@@ -6024,7 +6024,7 @@ WHERE dt = :dt AND org = :org;</code></pre>
   "sponsor.sub": "DevX is free and open source and collects nothing — if it saves you time, a coffee is welcome",
   "sponsor.title": "Buy the author a coffee",
   "sponsor.wechat": "WeChat",
-  "stage.badge": "v3.0.0 · runs locally",
+  "stage.local": "runs locally",
   "ws.api": "API Test",
   "ws.db": "Databases",
   "ws.home": "Home",
@@ -6414,6 +6414,8 @@ WHERE dt = :dt AND org = :org;</code></pre>
     }
     const renderAll = () => {
       const latest = (data && data.versions && data.versions[0]) || inlineFallback
+      const stageVer = document.getElementById('stageVer')
+      if (stageVer && latest && latest.tag) stageVer.textContent = latest.tag
       renderLatest(latest)
       if (data && Array.isArray(data.versions)) { renderVersions(); return }
       if (failed) {

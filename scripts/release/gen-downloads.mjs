@@ -172,7 +172,7 @@ async function main() {
   const giteeCount = versions.reduce((n, v) => n + v.assets.filter((a) => !a.mirror).length, 0)
   const total = versions.reduce((n, v) => n + v.assets.length, 0)
   console.log(`已写入 website/downloads.json、website/downloads.js：${versions.length} 个版本，${total} 个文件（Gitee 直链 ${giteeCount}，GitHub 直链 ${total - giteeCount}）`)
-  console.log(`内联最新版兜底（index.html dlFallback）：${patched ? '已更新' : '未找到标记，跳过'}`)
+  console.log(`内联最新版兜底（index.html dlFallback / 首屏版本徽标）：${patched ? '已更新' : '未找到标记，跳过'}`)
   console.log(`最新：${versions[0]?.tag || '—'}`)
 }
 
@@ -188,7 +188,9 @@ function writeInlineFallback(latest) {
   const payload = JSON.stringify({ tag: latest.tag, version: latest.version, date: latest.date, assets: latest.assets })
     .replace(/</g, '\\u003c')
   const block = `${MARK_A}\n        <script id="dlFallback" type="application/json">${payload}</script>\n        ${MARK_B}`
-  const next = html.slice(0, a) + block + html.slice(b + MARK_B.length)
+  const next0 = html.slice(0, a) + block + html.slice(b + MARK_B.length)
+  // 首屏截图右上角的版本徽标文本也跟随最新版（不用 JS 也能看到正确版本号）
+  const next = next0.replace(/(<span id="stageVer">)[^<]*(<\/span>)/, `$1${latest.tag}$2`)
   if (next !== html) fs.writeFileSync(SITE, next, 'utf8')
   return true
 }
