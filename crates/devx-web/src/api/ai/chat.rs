@@ -58,13 +58,13 @@ async fn ask(
         with_language(system_base, req.lang.as_deref())
     };
     let user = prompts::render(user_id, vars)?;
-    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit(user_id, &user);
     let messages = vec![Msg {
         role: "user".to_string(),
         content: user,
     }];
-    run_blocking(move || config::chat(&model, &system, &messages)).await
+    let (content, _) = chat_auto(req.model_id.as_deref(), task, &system, &messages).await?;
+    Ok(content)
 }
 
 /// 调用一个**内置在代码里**的提示词（上游里 nl2sql / 数据字典 / 翻译等也是硬编码的）。
@@ -88,13 +88,12 @@ async fn ask_with_usage(
         with_language(system_base, req.lang.as_deref())
     };
     let user = prompts::render(user_id, vars)?;
-    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit(user_id, &user);
     let messages = vec![Msg {
         role: "user".to_string(),
         content: user,
     }];
-    run_blocking(move || config::chat_with_usage(&model, &system, &messages)).await
+    chat_auto(req.model_id.as_deref(), task, &system, &messages).await
 }
 
 async fn ask_inline(
@@ -110,13 +109,13 @@ async fn ask_inline(
     } else {
         with_language(system.to_string(), req.lang.as_deref())
     };
-    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit("inline", &user);
     let messages = vec![Msg {
         role: "user".to_string(),
         content: user,
     }];
-    run_blocking(move || config::chat(&model, &system, &messages)).await
+    let (content, _) = chat_auto(req.model_id.as_deref(), task, &system, &messages).await?;
+    Ok(content)
 }
 
 /// 同 [`ask_inline`]，但带用量（数据字典等生成类接口要在界面上展示 token 消耗）。
@@ -133,13 +132,39 @@ async fn ask_inline_with_usage(
     } else {
         with_language(system.to_string(), req.lang.as_deref())
     };
-    let model = config::resolve_for(req.model_id.as_deref(), task)?;
     config::audit("inline", &user);
     let messages = vec![Msg {
         role: "user".to_string(),
         content: user,
     }];
-    run_blocking(move || config::chat_with_usage(&model, &system, &messages)).await
+    chat_auto(req.model_id.as_deref(), task, &system, &messages).await
+}
+
+/// 调模型的统一入口：Auto 模式下首个模型失败（额度耗尽 / 限流 / 网络抖动…）就按任务类型的
+/// 候选顺序换下一个；显式指定的模型不换别的。全部失败时返回最后一个错误。
+async fn chat_auto(
+    model_id: Option<&str>,
+    task: config::TaskKind,
+    system: &str,
+    messages: &[Msg],
+) -> XResult<(String, Option<TokenUsage>)> {
+    let candidates = config::resolve_candidates(model_id, task)?;
+    let total = candidates.len();
+    let mut last_err: Option<XError> = None;
+    for (idx, model) in candidates.into_iter().enumerate() {
+        let system = system.to_string();
+        let messages = messages.to_vec();
+        match run_blocking(move || config::chat_with_usage(&model, &system, &messages)).await {
+            Ok(result) => return Ok(result),
+            Err(err) => {
+                if idx + 1 >= total {
+                    return Err(err);
+                }
+                last_err = Some(err);
+            }
+        }
+    }
+    Err(last_err.unwrap_or_else(|| XError::internal("没有可用的 AI 模型")))
 }
 
 fn need_sql(req: &AiRequest) -> XResult<String> {
@@ -1354,13 +1379,12 @@ pub async fn enhance_prompt(Json(req): Json<AiRequest>) -> XResult<Json<Value>> 
         return Err(XError::bad_request("请先输入提示词"));
     }
     let system = enhance_system(req.lang.as_deref());
-    let model = config::resolve_for(req.model_id.as_deref(), config::TaskKind::Quick)?;
     config::audit("prompt.enhance", &text);
     let messages = vec![Msg {
         role: "user".to_string(),
         content: text,
     }];
-    let raw = run_blocking(move || config::chat(&model, &system, &messages)).await?;
+    let (raw, _) = chat_auto(req.model_id.as_deref(), config::TaskKind::Quick, &system, &messages).await?;
     let prompt = clean_enhanced_prompt(&raw);
     if prompt.is_empty() {
         return Err(XError::bad_request("模型没有返回有效的提示词"));

@@ -561,16 +561,22 @@ fn auto_score(model: &ModelEntry, task: TaskKind) -> i64 {
     }
 }
 
+/// 按任务类型把可用模型从优到劣排好（同分保持配置顺序）。自动模式的失败兜底就按这个顺序换。
+fn rank_auto_models<'a>(models: &'a [ModelEntry], task: TaskKind) -> Vec<&'a ModelEntry> {
+    let mut ranked: Vec<(usize, i64, &ModelEntry)> = models
+        .iter()
+        .enumerate()
+        .filter(|(_, model)| usable(model).is_some())
+        .map(|(idx, model)| (idx, auto_score(model, task), model))
+        .collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    ranked.into_iter().map(|(_, _, model)| model).collect()
+}
+
 /// 按任务类型从可用模型里挑一个（同分取配置顺序靠前的）。
+#[cfg(test)]
 fn pick_auto_model(models: &[ModelEntry], task: TaskKind) -> Option<&ModelEntry> {
-    let mut best: Option<(&ModelEntry, i64)> = None;
-    for model in models.iter().filter(|model| usable(model).is_some()) {
-        let score = auto_score(model, task);
-        if best.map_or(true, |(_, top)| score > top) {
-            best = Some((model, score));
-        }
-    }
-    best.map(|(model, _)| model)
+    rank_auto_models(models, task).into_iter().next()
 }
 
 /// 选模型：给了 modelId 就用它，否则按任务类型自动挑（见 [`TaskKind`]）。
@@ -580,39 +586,72 @@ pub fn resolve(model_id: Option<&str>) -> XResult<ModelEntry> {
 
 /// 同 [`resolve`]，但 `auto` / 空时按 `task` 的任务类型智能挑模型。
 pub fn resolve_for(model_id: Option<&str>, task: TaskKind) -> XResult<ModelEntry> {
+    resolve_candidates(model_id, task)?.into_iter().next().ok_or_else(|| {
+        XError::bad_request("请先在「设置」中配置 AI 模型（接口地址 / API Key / 模型名称需填写完整）")
+    })
+}
+
+/// 候选模型清单：显式 modelId 只有一个；`auto` / 空时按任务类型从优到劣排序，
+/// 调用方遇到额度耗尽 / 限流 / 网络抖动可以依次换下一个兜底。
+pub fn resolve_candidates(model_id: Option<&str>, task: TaskKind) -> XResult<Vec<ModelEntry>> {
     let settings = load();
     if !settings.enabled {
         return Err(XError::bad_request("请先在「设置」中启用并配置 AI 服务"));
     }
     let wanted = model_id.unwrap_or("").trim();
-    let model = if wanted.is_empty() || wanted == "auto" {
-        pick_auto_model(&settings.models, task).cloned()
-    } else {
+    let explicit = !(wanted.is_empty() || wanted == "auto");
+    let mut models: Vec<ModelEntry> = if explicit {
         settings
             .models
             .iter()
             .find(|model| model.id == wanted)
-            .cloned()
             .filter(|model| usable(model).is_some())
+            .cloned()
+            .into_iter()
+            .collect()
+    } else {
+        rank_auto_models(&settings.models, task)
+            .into_iter()
+            .cloned()
+            .collect()
     };
-    let model = model.ok_or_else(|| {
-        XError::bad_request("请先在「设置」中配置 AI 模型（接口地址 / API Key / 模型名称需填写完整）")
-    })?;
-    if settings.privacy_mode == "localOnly" && !is_local(&model.base_url) {
-        let host = model
-            .base_url
-            .split("//")
-            .nth(1)
-            .unwrap_or(&model.base_url)
-            .split('/')
-            .next()
-            .unwrap_or("")
-            .to_string();
-        return Err(XError::bad_request(format!(
-            "当前为「仅本地模型」隐私模式，已阻止调用外部模型：{host}"
-        )));
+    if models.is_empty() {
+        return Err(XError::bad_request(
+            "请先在「设置」中配置 AI 模型（接口地址 / API Key / 模型名称需填写完整）",
+        ));
     }
-    Ok(model)
+    if settings.privacy_mode == "localOnly" {
+        if explicit {
+            if !is_local(&models[0].base_url) {
+                return Err(privacy_block_error(&models[0].base_url));
+            }
+        } else {
+            let locals: Vec<ModelEntry> = models
+                .iter()
+                .filter(|model| is_local(&model.base_url))
+                .cloned()
+                .collect();
+            if locals.is_empty() {
+                return Err(privacy_block_error(&models[0].base_url));
+            }
+            models = locals;
+        }
+    }
+    Ok(models)
+}
+
+fn privacy_block_error(base_url: &str) -> XError {
+    let host = base_url
+        .split("//")
+        .nth(1)
+        .unwrap_or(base_url)
+        .split('/')
+        .next()
+        .unwrap_or("")
+        .to_string();
+    XError::bad_request(format!(
+        "当前为「仅本地模型」隐私模式，已阻止调用外部模型：{host}"
+    ))
 }
 
 /// 消息体（对话历史与当前提问共用）。
@@ -1743,6 +1782,30 @@ mod tests {
             Some("ok")
         );
         assert!(pick_auto_model(&[], TaskKind::Quick).is_none());
+    }
+
+    #[test]
+    fn ranking_lists_every_usable_model_in_score_order() {
+        let models = vec![
+            test_model("m1", "DeepSeek", "deepseek-chat", 300),
+            test_model("m2", "qwen-flash", "qwen3.8-flash", 300),
+            test_model("m3", "kimi", "kimi-k3", 1000),
+        ];
+        let quick: Vec<&str> = rank_auto_models(&models, TaskKind::Quick)
+            .into_iter()
+            .map(|m| m.id.as_str())
+            .collect();
+        assert_eq!(quick, vec!["m2", "m1", "m3"]);
+        let heavy: Vec<&str> = rank_auto_models(&models, TaskKind::Agent)
+            .into_iter()
+            .map(|m| m.id.as_str())
+            .collect();
+        assert_eq!(heavy, vec!["m3", "m1", "m2"]);
+        // 第一名与 pick_auto_model 口径一致
+        assert_eq!(
+            rank_auto_models(&models, TaskKind::Agent).first().map(|m| m.id.as_str()),
+            pick_auto_model(&models, TaskKind::Agent).map(|m| m.id.as_str())
+        );
     }
 
     #[test]
