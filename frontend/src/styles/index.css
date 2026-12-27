@@ -315,13 +315,18 @@ body.dc-desktop-frame::after {
 .ai-model-dropdown .ctx-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ===== AI 模型选择器（模型列表 + 左侧详情/思考强度/上下文滑块） ===== */
-.ai-model-dropdown.ai-model-picker-pop {
+/* 弹层外壳本身不画框：左右两栏各是一张独立卡片，各自随内容定高、顶部对齐。
+   否则外层 popper 的边框高度 = 左栏卡片高度，右栏看起来永远和左栏一样高（悬停还跟着变）。 */
+.el-popper.ai-model-dropdown.ai-model-picker-pop,
+html[data-theme="dark"] .el-popper.ai-model-dropdown.ai-model-picker-pop {
   max-width: min(560px, calc(100vw - 24px));
-  padding: 8px;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
-/* 左右两栏各自按内容定高、顶部对齐：左栏（模型详情）和右栏（模型列表）不互相拉伸，
-   避免悬停不同模型时右框跟着左框高度一起变 */
-.ai-model-picker-pop .mp-wrap { display: flex; align-items: flex-start; gap: 10px; }
+.ai-model-picker-pop .el-popper__arrow { display: none; }
+.ai-model-picker-pop .mp-wrap { display: flex; align-items: flex-start; gap: 8px; }
 .ai-model-picker-pop .mp-detail {
   width: 272px; flex-shrink: 0; display: flex; flex-direction: column; gap: 9px;
   padding: 10px 12px 11px; border-radius: 8px;
@@ -367,7 +372,12 @@ body.dc-desktop-frame::after {
 .ai-model-picker-pop .mp-tick:hover { color: var(--dc-text); }
 .ai-model-picker-pop .mp-tick.active { color: var(--dc-primary); font-weight: 650; }
 .ai-model-picker-pop .mp-saving { font-size: 10.5px; color: var(--dc-text-weak, var(--dc-text-dim)); text-align: right; }
-.ai-model-picker-pop .mp-list { width: 210px; flex-shrink: 0; min-width: 0; align-self: flex-start; display: flex; flex-direction: column; }
+.ai-model-picker-pop .mp-list {
+  width: 210px; flex-shrink: 0; min-width: 0; align-self: flex-start;
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 8px; border-radius: 8px;
+  border: 1px solid var(--dc-border); background: var(--dc-bg-card);
+}
 .ai-model-picker-pop .mp-items { display: flex; flex-direction: column; gap: 2px; max-height: min(60vh, 360px); overflow-y: auto; }
 .ai-model-picker-pop .mp-item {
   display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
@@ -380,9 +390,9 @@ body.dc-desktop-frame::after {
 .ai-model-picker-pop .mp-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ai-model-picker-pop .mp-check { flex-shrink: 0; font-size: 13px; color: var(--dc-primary); }
 @media (max-width: 620px) {
-  .ai-model-dropdown.ai-model-picker-pop { max-width: calc(100vw - 16px); }
+  .el-popper.ai-model-dropdown.ai-model-picker-pop { max-width: calc(100vw - 16px); }
   .ai-model-picker-pop .mp-wrap { flex-direction: column; }
-  .ai-model-picker-pop .mp-detail, .ai-model-picker-pop .mp-list { width: auto; }
+  .ai-model-picker-pop .mp-detail, .ai-model-picker-pop .mp-list { width: 100%; box-sizing: border-box; }
 }
 
 body {
