@@ -350,17 +350,17 @@
                 <span>{{ $t('plat.ai.modeAct') }}</span>
               </button>
             </div>
-            <!-- 提示词增强：把草稿扩写成更清晰的提示词；增强后可一键恢复原文 -->
+            <!-- 提示词增强：把草稿扩写成更清晰的提示词；增强后可一键恢复原文（图标按钮，悬浮提示） -->
             <div class="composer-prompt-tools">
               <button
                 type="button"
                 class="composer-enhance"
                 :disabled="enhancing || working || !goal.trim()"
                 :title="$t('ai.enhanceTip')"
+                :aria-label="$t('ai.enhancePrompt')"
                 @click="enhanceGoal"
               >
-                <el-icon :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
-                <span class="prompt-btn-tx">{{ enhancing ? $t('ai.enhancing') : $t('ai.enhancePrompt') }}</span>
+                <el-icon :size="14" :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
               </button>
               <button
                 v-if="canRestoreGoal"
@@ -368,37 +368,20 @@
                 class="composer-restore"
                 :disabled="enhancing || working"
                 :title="$t('ai.restoreTip')"
+                :aria-label="$t('ai.restoreOriginal')"
                 @click="restoreGoal"
               >
-                <el-icon><RefreshLeft /></el-icon>
-                <span class="prompt-btn-tx">{{ $t('ai.restoreOriginal') }}</span>
+                <el-icon :size="14"><RefreshLeft /></el-icon>
               </button>
             </div>
-            <el-dropdown trigger="click" placement="top-end" popper-class="ai-model-dropdown" @command="pickModel">
-              <button class="composer-pick" type="button" :title="currentModelLabel">
-                <el-icon><Cpu /></el-icon>
-                <span class="composer-pick-tx">{{ currentModelLabel }}</span>
-                <el-icon class="composer-pick-caret"><ArrowDown /></el-icon>
-              </button>
-              <template #dropdown>
-                <div class="ai-dd-head">{{ $t('ai.pickModel') }}</div>
-                <el-dropdown-menu class="ai-model-menu">
-                  <el-dropdown-item command="auto" :class="{ active: selectedModelId === 'auto' }">
-                    <span class="skills-name">{{ $t('ai.modelAuto') }}</span>
-                    <el-icon v-if="selectedModelId === 'auto'" class="skills-check"><Select /></el-icon>
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-for="m in aiModels"
-                    :key="m.id"
-                    :command="m.id"
-                    :class="{ active: selectedModelId === m.id }"
-                  >
-                    <span class="skills-name">{{ m.name || m.model }}</span>
-                    <el-icon v-if="selectedModelId === m.id" class="skills-check"><Select /></el-icon>
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <!-- 模型选择：模型清单 + 详情（思考强度 / 上下文） -->
+            <AiModelPicker
+              :models="aiModels"
+              :model-value="selectedModelId"
+              placement="top-end"
+              @update:model-value="pickModel"
+              @saved="onModelConfigSaved"
+            />
             <AiContextMeter
               :usage="ctxUsage"
               :busy="compressing"
@@ -471,6 +454,7 @@ import {
 import AiMark from '../../common/AiMark.vue'
 import AiUsageNote from '../../common/AiUsageNote.vue'
 import AiContextMeter from '../../common/AiContextMeter.vue'
+import AiModelPicker from '../../common/AiModelPicker.vue'
 import { t, locale } from '../../utils/i18n'
 import { errMsg } from '../../utils/errMsg'
 import { renderMarkdown } from '../../utils/markdown'
@@ -839,6 +823,8 @@ const pickModel = (cmd) => {
   writeBackendSettingNow(BACKEND_MODEL_KEY, cmd)
   scheduleCtxRefresh(0)
 }
+/** 弹层里改了思考强度 / 上下文：重新拉一次用量（窗口变了，分母跟着变） */
+const onModelConfigSaved = () => scheduleCtxRefresh(0)
 const loadAiModels = async () => {
   try {
     const cfg = await getAiConfig()
@@ -1863,9 +1849,9 @@ onBeforeUnmount(() => {
 .mode-btn:hover { color: var(--dc-primary); }
 .mode-btn.active { color: var(--dc-primary); background: var(--dc-primary-wash); box-shadow: inset 0 0 0 1px var(--dc-primary); }
 .composer-enhance, .composer-restore {
-  display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 28px; padding: 0 8px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0;
   border: 1px solid var(--dc-border); border-radius: 8px; background: transparent;
-  color: var(--dc-text-mid, var(--dc-text)); font-size: 12px; font-family: inherit; line-height: 1; white-space: nowrap;
+  color: var(--dc-text-mid, var(--dc-text)); font-family: inherit; line-height: 1;
   cursor: pointer; transition: border-color .15s ease, color .15s ease, background .15s ease, opacity .15s ease;
 }
 .composer-enhance:hover:not(:disabled), .composer-restore:hover:not(:disabled) {

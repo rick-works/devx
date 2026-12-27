@@ -693,17 +693,6 @@
                 <!-- 说明统一换行到第二行（与隐私模式等各行对齐）；tip-inline 的旧偏移已废弃 -->
                 <div class="form-tip">{{ $t('settings.ai.auditTip') }}</div>
               </el-form-item>
-              <el-form-item :label="$t('settings.ai.contextWindow')">
-                <el-input-number
-                  v-model="form.contextWindowKb"
-                  :min="0"
-                  :max="2000"
-                  :step="8"
-                  controls-position="right"
-                  style="width:180px"
-                />
-                <div class="form-tip">{{ $t('settings.ai.contextWindowTip') }}</div>
-              </el-form-item>
             </el-form>
           </div>
 
@@ -757,26 +746,6 @@
                         <span class="lbl-q">{{ $t('settings.ai.temperature') }}<q-hint :text="$t('settings.ai.temperatureTip')" /></span>
                       </template>
                       <el-input-number v-model="m.temperature" :min="0" :max="2" :step="0.1"
-                        controls-position="right" style="width:100%" />
-                    </el-form-item>
-                  </div>
-                  <div class="form-row">
-                    <el-form-item>
-                      <template #label>
-                        <span class="lbl-q">{{ $t('settings.ai.reasoningEffort') }}<q-hint :text="$t('settings.ai.reasoningEffortTip')" /></span>
-                      </template>
-                      <el-select v-model="m.reasoningEffort" style="width:100%">
-                        <el-option value="auto" :label="$t('settings.ai.reasoningAuto')" />
-                        <el-option value="low" :label="$t('settings.ai.reasoningLow')" />
-                        <el-option value="medium" :label="$t('settings.ai.reasoningMedium')" />
-                        <el-option value="high" :label="$t('settings.ai.reasoningHigh')" />
-                      </el-select>
-                    </el-form-item>
-                    <el-form-item>
-                      <template #label>
-                        <span class="lbl-q">{{ $t('settings.ai.contextSizeKb') }}<q-hint :text="$t('settings.ai.contextSizeKbTip')" /></span>
-                      </template>
-                      <el-input-number v-model="m.contextSizeKb" :min="0" :max="2000" :step="8"
                         controls-position="right" style="width:100%" />
                     </el-form-item>
                   </div>
@@ -1884,7 +1853,7 @@ const setThemeMode = (mode) => {
 // ---------- AI 配置 ----------
 // 「恢复默认」的**唯一来源**：表单初始化与恢复默认共用同一份常量，避免两处漂移。
 // 下面这四组默认值与后端种子（storage.rs / seed_settings）和各自 loadXxx 的兜底值一致。
-const aiDefaults = { enabled: false, models: [], privacyMode: 'allow', auditEnabled: false, contextWindowKb: 0 }
+const aiDefaults = { enabled: false, models: [], privacyMode: 'allow', auditEnabled: false }
 const form = ref({ ...aiDefaults })
 const saving = ref(false)
 const testingId = ref('')
@@ -1922,7 +1891,7 @@ const presets = computed(() => [
 const genId = () => Math.random().toString(36).slice(2, 10)
 
 const addModel = () => {
-  const newModel = { id: genId(), name: '', baseUrl: '', apiKey: '', model: '', maxTokens: 0, embedding: false, temperature: 0.2, reasoningEffort: 'auto', contextSizeKb: 0 }
+  const newModel = { id: genId(), name: '', baseUrl: '', apiKey: '', model: '', maxTokens: 0, embedding: false, temperature: 0.2, reasoningEffort: 'high', contextSizeKb: 300 }
   form.value.models.push(newModel)
   activeModelId.value = newModel.id
   // 新建完跟着切到「模型服务」，否则在基础页点进来会看不到刚加的空模型
@@ -2036,18 +2005,14 @@ const load = async () => {
     }
     const normalizedModels = models.map(m => ({
       ...m,
-      reasoningEffort: ['low', 'medium', 'high'].includes(m.reasoningEffort) ? m.reasoningEffort : 'auto',
-      contextSizeKb: Number(m.contextSizeKb) > 0 ? Math.min(2000, Math.round(Number(m.contextSizeKb))) : 0
+      reasoningEffort: ['low', 'medium', 'high', 'xhigh', 'max'].includes(m.reasoningEffort) ? m.reasoningEffort : 'high',
+      contextSizeKb: [300, 600, 1000].includes(Number(m.contextSizeKb)) ? Number(m.contextSizeKb) : 300
     }))
     form.value = {
       enabled: cfg.enabled,
       models: normalizedModels,
       privacyMode: cfg.privacyMode || 'allow',
-      auditEnabled: !!cfg.auditEnabled,
-      // 统一以 KB 显示与设置；老后端只回 tokens（contextWindow）时换算成 KB
-      contextWindowKb: Number(cfg.contextWindowKb) > 0
-        ? Math.min(2000, Math.round(Number(cfg.contextWindowKb)))
-        : (Number(cfg.contextWindow) > 0 ? Math.round(Number(cfg.contextWindow) / 1000) : 0)
+      auditEnabled: !!cfg.auditEnabled
     }
     activeModelId.value = models[0]?.id || ''
   } catch (e) { ElMessage.error(t('settings.ai.msgLoadFailed', { detail: (e?.message || e?.toString?.() || t('common.unknownError')) })) }

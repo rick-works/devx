@@ -420,50 +420,32 @@
               <div class="composer-prompt-tools">
                 <button type="button" class="composer-enhance" data-g="5"
                         :disabled="enhancing || generating || !aiInput.trim()"
-                        v-fast-tip="() => $t('ai.enhanceTip')"
+                        :aria-label="$t('ai.enhancePrompt')"
+                        v-fast-tip.always="() => $t('ai.enhanceTip')"
                         @click="enhanceInput">
-                  <el-icon :size="12" :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
-                  <span class="prompt-btn-tx">{{ enhancing ? $t('ai.enhancing') : $t('ai.enhancePrompt') }}</span>
+                  <el-icon :size="14" :class="{ 'is-spin': enhancing }"><component :is="enhancing ? Loading : MagicStick" /></el-icon>
                 </button>
                 <button v-if="canRestorePrompt" type="button" class="composer-restore" data-g="6"
                         :disabled="enhancing || generating"
-                        v-fast-tip="() => $t('ai.restoreTip')"
+                        :aria-label="$t('ai.restoreOriginal')"
+                        v-fast-tip.always="() => $t('ai.restoreTip')"
                         @click="restorePrompt">
-                  <el-icon :size="12"><RefreshLeft /></el-icon>
-                  <span class="prompt-btn-tx">{{ $t('ai.restoreOriginal') }}</span>
+                  <el-icon :size="14"><RefreshLeft /></el-icon>
                 </button>
               </div>
               <!-- 右侧：模型选择 + 上下文用量环 + 语音输入 + 主按钮 -->
               <div class="composer-right">
-                <!-- 模型选择：自定义下拉按钮。
-                     这里刻意不用 el-select —— 它的内部 selection 在「按内容定宽」的 flex 容器里会塌成 0 宽，
-                     表现为只剩一个空的小方框。自定义按钮由内容撑开，宽度天然自适应。 -->
-                <el-dropdown ref="modelDropRef" data-g="1" trigger="click" placement="top-start" popper-class="ai-model-dropdown"
-                             @command="onPickModel" @visible-change="onModelVisible">
-                  <button class="composer-pick" type="button" v-fast-tip="() => currentModelLabel">
-                    <el-icon :size="12"><Cpu /></el-icon>
-                    <span class="composer-pick-tx">{{ currentModelLabel }}</span>
-                    <el-icon :size="12" class="composer-pick-caret"><ArrowDown /></el-icon>
-                  </button>
-                  <template #dropdown>
-                    <div class="ai-dd-head">{{ $t('ai.pickModel') }}</div>
-                    <el-dropdown-menu class="ai-model-menu">
-                      <el-dropdown-item command="auto" :class="{ active: !selectedModelId || selectedModelId === 'auto' }">
-                        <span class="skills-name">{{ $t('ai.modelAuto') }}</span>
-                        <el-icon v-if="!selectedModelId || selectedModelId === 'auto'" class="skills-check"><Select /></el-icon>
-                      </el-dropdown-item>
-                      <el-dropdown-item
-                        v-for="m in aiModels"
-                        :key="m.id"
-                        :command="m.id"
-                        :class="{ active: selectedModelId === m.id }"
-                      >
-                        <span class="skills-name">{{ m.name || m.model }}</span>
-                        <el-icon v-if="selectedModelId === m.id" class="skills-check"><Select /></el-icon>
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <!-- 模型选择：模型清单 + 当前/悬停模型详情，思考强度与上下文在弹层里调 -->
+                <AiModelPicker
+                  ref="modelDropRef"
+                  data-g="1"
+                  :models="aiModels"
+                  :model-value="selectedModelId"
+                  placement="top-start"
+                  @update:model-value="onPickModel"
+                  @visible-change="onModelVisible"
+                  @saved="onModelConfigSaved"
+                />
                 <!-- 上下文用量环：圆环 + 百分比（绿 <60 / 黄 60-80 / 红 ≥阈值），
                      hover 显示明细与「立即压缩」；达到阈值会自动把更早对话压成摘要 -->
                 <AiContextMeter
@@ -869,6 +851,7 @@ import { saveGenerated } from '../../utils/useExportTask'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ChatDotRound, DocumentCopy, Close, Cpu, Notebook, Download, Grid, Search, Aim, DataAnalysis, Folder, Loading, ArrowDown, ArrowRight, Select, Coin, Connection, Promotion, Switch, Plus, Edit, EditPen, Clock, Microphone, Bell, Tickets, List, Delete, MagicStick, View, User, RefreshLeft } from '@element-plus/icons-vue'
 import AiMark from '../../common/AiMark.vue'
+import AiModelPicker from '../../common/AiModelPicker.vue'
 import AiChangeCard from './AiChangeCard.vue'
 import AiToolDetail from './AiToolDetail.vue'
 import AiRequestLog from './AiRequestLog.vue'
@@ -1840,6 +1823,8 @@ const currentModelLabel = computed(() => {
 
 /** 选择模型：命令即模型 id（auto 为后端自动挑选） */
 const onPickModel = (cmd) => { if (cmd) selectedModelId.value = cmd }
+/** 弹层里改了思考强度 / 上下文：重新拉一次用量（窗口变了，分母跟着变） */
+const onModelConfigSaved = () => { if (showCtxMeter.value) scheduleContextRefresh(0) }
 
 /** 模型下拉展开时收起另两个下拉（同一时刻只开一个） */
 const onModelVisible = (visible) => {
@@ -4877,17 +4862,16 @@ watch([currentModelLabel, () => ctxTables.value.length, () => locale.value], () 
 .composer-bar .icon-only .ai-mode-tx { display: none; }
 .composer-prompt-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .composer-enhance, .composer-restore {
-  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px;
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
   border: 1px solid var(--dc-border); border-radius: 8px; background: transparent;
-  color: var(--dc-text-mid, var(--dc-text)); font-size: 12px; font-family: inherit; line-height: 1;
-  white-space: nowrap; cursor: pointer;
+  color: var(--dc-text-mid, var(--dc-text)); font-family: inherit; line-height: 1;
+  cursor: pointer;
   transition: border-color .15s ease, color .15s ease, background .15s ease, opacity .15s ease;
 }
 .composer-enhance:hover:not(:disabled), .composer-restore:hover:not(:disabled) {
   border-color: var(--dc-primary); color: var(--dc-primary); background: var(--dc-primary-wash);
 }
 .composer-enhance:disabled, .composer-restore:disabled { opacity: .5; cursor: default; }
-.composer-enhance.icon-only, .composer-restore.icon-only { padding: 0 8px; }
 .composer-bar .icon-only .ai-mode-btn { padding: 0 7px; }
 /* 收窄 padding：.icon-only 可能在外层 el-dropdown 根 div 上（四个下拉），
    也可能直接加在按钮自身（深度思考 / 记事，它们的 data-g 就在 button 上），两种都要盖住 */

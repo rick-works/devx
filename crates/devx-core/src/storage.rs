@@ -633,13 +633,18 @@ impl Store {
         if !has_col("ai_models", "temperature")? {
             conn.execute_batch("ALTER TABLE ai_models ADD COLUMN temperature REAL NOT NULL DEFAULT 0.2;")?;
         }
-        // ai_models 加推理强度与上下文大小（KB；0 = 按默认/自动）
+        // ai_models 加思考强度与上下文大小（默认 High / 300K）
         if !has_col("ai_models", "reasoning_effort")? {
-            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN reasoning_effort TEXT NOT NULL DEFAULT 'auto';")?;
+            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN reasoning_effort TEXT NOT NULL DEFAULT 'high';")?;
         }
         if !has_col("ai_models", "context_size_kb")? {
-            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN context_size_kb INTEGER NOT NULL DEFAULT 0;")?;
+            conn.execute_batch("ALTER TABLE ai_models ADD COLUMN context_size_kb INTEGER NOT NULL DEFAULT 300;")?;
         }
+        // 早期版本写入的默认值（auto / 0）迁到界面默认值：High / 300K
+        conn.execute_batch(
+            "UPDATE ai_models SET reasoning_effort='high'              WHERE reasoning_effort IS NULL OR TRIM(reasoning_effort)='' OR LOWER(TRIM(reasoning_effort))='auto';
+             UPDATE ai_models SET context_size_kb=300 WHERE context_size_kb IS NULL OR context_size_kb<=0;",
+        )?;
         // ai_settings 加 context_window：上下文窗口（tokens，0 = 按模型自动）
         if !has_col("ai_settings", "context_window")? {
             conn.execute_batch("ALTER TABLE ai_settings ADD COLUMN context_window INTEGER NOT NULL DEFAULT 0;")?;
@@ -1282,9 +1287,9 @@ pub struct AiModelRow {
     pub embedding: bool,
     /// 采样温度（0 = 请求里不带该参数，跟随服务端默认）。
     pub temperature: f64,
-    /// 推理强度：auto / low / medium / high
+    /// 思考强度：low / medium / high / xhigh / max
     pub reasoning_effort: String,
-    /// 该模型的上下文大小（KB，0 = 用默认窗口 / 自动识别）
+    /// 该模型的上下文大小（KB，1 KB = 1000 tokens；默认 300）
     pub context_size_kb: u64,
 }
 
@@ -3166,8 +3171,8 @@ CREATE TABLE IF NOT EXISTS ai_models (
     max_tokens INTEGER NOT NULL DEFAULT 0,
     embedding  INTEGER NOT NULL DEFAULT 0,
     temperature REAL NOT NULL DEFAULT 0.2,
-    reasoning_effort TEXT NOT NULL DEFAULT 'auto',
-    context_size_kb  INTEGER NOT NULL DEFAULT 0
+    reasoning_effort TEXT NOT NULL DEFAULT 'high',
+    context_size_kb  INTEGER NOT NULL DEFAULT 300
 );
 
 -- 用量账本两级：每天的总次数 / 每个模型每天的次数与 token。

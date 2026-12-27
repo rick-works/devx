@@ -67,11 +67,11 @@ pub struct ModelEntry {
     /// 遇到 400 会自动去掉重试（见 post_chat），这里配 0 可以一劳永逸。
     #[serde(default = "default_temperature")]
     pub temperature: f64,
-    /// 推理强度：auto / low / medium / high（auto = 不发送该参数）
+    /// 思考强度：low / medium / high / xhigh / max（默认 high）
     #[serde(default = "default_reasoning_effort")]
     pub reasoning_effort: String,
-    /// 该模型的上下文大小（KB，0 = 使用默认窗口 / 按模型自动识别）
-    #[serde(default)]
+    /// 该模型的上下文大小（KB，1 KB = 1000 tokens；默认 300 = 300K）
+    #[serde(default = "default_context_size_kb")]
     pub context_size_kb: u64,
 }
 
@@ -80,20 +80,36 @@ fn default_temperature() -> f64 {
 }
 
 fn default_reasoning_effort() -> String {
-    "auto".to_string()
+    "high".to_string()
 }
 
-/// 推理强度只保留后端认识的几档，其他值归到 auto。
+fn default_context_size_kb() -> u64 {
+    300
+}
+
+/// 思考强度五档：low / medium / high / xhigh / max；旧值 auto 或无法识别的值归到默认 high。
 fn normalize_reasoning_effort(raw: &str) -> String {
-    match raw.trim().to_ascii_lowercase().as_str() {
+    let value = raw.trim().to_ascii_lowercase().replace(['-', '_', ' '], "");
+    match value.as_str() {
         "low" => "low",
         "medium" => "medium",
         "high" => "high",
-        // 兼容「最大」档：上游只认 low / medium / high，发给模型时按 high 处理
-        "max" | "xhigh" => "high",
-        _ => "auto",
+        "xhigh" | "extrahigh" => "xhigh",
+        "max" | "maximum" => "max",
+        _ => "high",
     }
     .to_string()
+}
+
+/// 上下文大小三档：300K / 600K / 1M（单位 KB，1 KB = 1000 tokens），默认 300K。
+fn normalize_context_size_kb(kb: u64) -> u64 {
+    if kb <= 450 {
+        300
+    } else if kb <= 800 {
+        600
+    } else {
+        1000
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -158,7 +174,7 @@ pub fn from_row(row: devx_core::AiSettingsRow) -> AiSettings {
                 embedding: model.embedding,
                 temperature: model.temperature,
                 reasoning_effort: normalize_reasoning_effort(&model.reasoning_effort),
-                context_size_kb: model.context_size_kb,
+                context_size_kb: normalize_context_size_kb(model.context_size_kb),
             })
             .collect(),
     }
@@ -312,11 +328,15 @@ pub fn apply(body: &Value) -> XResult<Value> {
                     old_model.map(|model| normalize_reasoning_effort(&model.reasoning_effort))
                 })
                 .unwrap_or_else(default_reasoning_effort);
-            let context_size_kb = item
+            let raw_context_kb = item
                 .get("contextSizeKb")
                 .and_then(Value::as_u64)
-                .unwrap_or_else(|| old_model.map(|model| model.context_size_kb).unwrap_or(0))
-                .min(super::budget::MAX_CONTEXT_KB);
+                .unwrap_or_else(|| {
+                    old_model
+                        .map(|model| normalize_context_size_kb(model.context_size_kb))
+                        .unwrap_or_else(default_context_size_kb)
+                });
+            let context_size_kb = normalize_context_size_kb(raw_context_kb);
             next.push(ModelEntry {
                 id,
                 name: item.get("name").and_then(Value::as_str).unwrap_or("").to_string(),
@@ -563,7 +583,7 @@ fn post_chat(
         .map(|set| set.contains(&key))
         .unwrap_or(false);
     let mut last_error: Option<XError> = None;
-    for _ in 0..3 {
+    for _ in 0..5 {
         if let Some(object) = body.as_object_mut() {
             if strip_temperature {
                 object.remove("temperature");
@@ -592,6 +612,20 @@ fn post_chat(
                     continue;
                 }
                 if code == 400 && !strip_reasoning && reasoning_rejected(&text) {
+                    // xhigh / max 是更高档位，上游多半只认 low/medium/high：
+                    // 先降一档重试（不拉黑），仍被拒再去掉参数并记进黑名单。
+                    let current = body
+                        .get("reasoning_effort")
+                        .and_then(Value::as_str)
+                        .unwrap_or("")
+                        .to_string();
+                    if current == "xhigh" || current == "max" {
+                        if let Some(object) = body.as_object_mut() {
+                            object.insert("reasoning_effort".to_string(), json!("high"));
+                        }
+                        last_error = Some(err);
+                        continue;
+                    }
                     strip_reasoning = true;
                     if let Ok(mut set) = no_reasoning_models().lock() {
                         set.insert(key.clone());
@@ -746,9 +780,7 @@ fn request_body(model: &ModelEntry, messages: Value, stream: bool) -> Value {
         body["max_tokens"] = json!(model.max_tokens);
     }
     let effort = normalize_reasoning_effort(&model.reasoning_effort);
-    if effort != "auto" {
-        body["reasoning_effort"] = json!(effort);
-    }
+    body["reasoning_effort"] = json!(effort);
     body
 }
 
@@ -1484,29 +1516,39 @@ mod tests {
     }
 
     #[test]
-    fn reasoning_effort_is_normalized_and_sent_only_when_set() {
+    fn reasoning_effort_levels_and_defaults() {
         for (raw, expected) in [
             ("low", "low"),
             (" Medium ", "medium"),
             ("HIGH", "high"),
-            ("max", "high"),
-            ("xhigh", "high"),
-            ("auto", "auto"),
-            ("", "auto"),
-            ("bogus", "auto"),
+            ("xhigh", "xhigh"),
+            ("X-High", "xhigh"),
+            ("extra-high", "xhigh"),
+            ("max", "max"),
+            ("maximum", "max"),
+            ("auto", "high"),
+            ("", "high"),
+            ("bogus", "high"),
         ] {
             assert_eq!(normalize_reasoning_effort(raw), expected, "{raw}");
         }
         let mut model = ModelEntry::default();
-        let body = request_body(&model, json!([]), false);
-        assert!(body.get("reasoning_effort").is_none(), "auto 不应发送 reasoning_effort");
-        model.reasoning_effort = "high".to_string();
+        // 默认（空字段）按 high 发送
         let body = request_body(&model, json!([]), false);
         assert_eq!(body["reasoning_effort"], json!("high"));
-        // max 归一为 high 再发
         model.reasoning_effort = "max".to_string();
         let body = request_body(&model, json!([]), false);
-        assert_eq!(body["reasoning_effort"], json!("high"));
+        assert_eq!(body["reasoning_effort"], json!("max"));
+        model.reasoning_effort = "xhigh".to_string();
+        let body = request_body(&model, json!([]), false);
+        assert_eq!(body["reasoning_effort"], json!("xhigh"));
+    }
+
+    #[test]
+    fn context_size_kb_uses_three_stops_with_default_300() {
+        for (raw, expected) in [(0, 300), (128, 300), (300, 300), (450, 300), (451, 600), (600, 600), (800, 600), (801, 1000), (1000, 1000), (2000, 1000)] {
+            assert_eq!(normalize_context_size_kb(raw), expected, "{raw}");
+        }
     }
 
     #[test]
