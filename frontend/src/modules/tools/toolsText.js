@@ -180,6 +180,7 @@ const D = {
   'tools.diff.right': ['新文本', 'Modified'],
   'tools.diff.added': ['新增', 'Added'],
   'tools.diff.removed': ['删除', 'Removed'],
+  'tools.diff.modified': ['修改', 'Modified'],
   'tools.diff.changed': ['变动', 'Changes'],
   'tools.diff.empty': ['在左右两侧输入文本，点「对比」查看差异', 'Enter text on both sides, then click Compare'],
   'tools.diff.same': ['两侧内容完全一致', 'Both sides are identical'],

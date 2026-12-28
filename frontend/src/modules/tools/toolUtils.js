@@ -807,13 +807,66 @@ function myersLineOps(a, b, maxD) {
   return ops
 }
 
+/**
+ * 带「位置偏好」的对齐 DP（中段规模不大时优先用它）：先保证匹配行数最多（LCS），
+ * 再让配对的行尽量靠近对角线（左右行号接近）。
+ * 为什么不只用 Myers：文本里有多行内容重复时，最短编辑脚本可能把左侧第 2 行匹配到右侧第 8 行，
+ * 界面上就会看到大段「左边空白 / 右边新增」再接错位的修改行，看起来完全不像左右对照。
+ */
+function dpLineOps(a, b) {
+  const n = a.length
+  const m = b.length
+  const cols = m + 1
+  const BIG = 1e9 // 匹配一行远大于累计偏移罚分（4M 格内偏移总和 < 4e6），保证先最大匹配再求偏移最小
+  const dir = new Uint8Array((n + 1) * cols) // 0=配对 1=删 a[i] 2=增 b[j]
+  let next = new Float64Array(cols)
+  let cur = new Float64Array(cols)
+  for (let i = n - 1; i >= 0; i--) {
+    cur[m] = 0
+    for (let j = m - 1; j >= 0; j--) {
+      const skipA = next[j]
+      const skipB = cur[j + 1]
+      let best = -1
+      let d = 0
+      if (a[i] === b[j]) {
+        const matched = next[j + 1] + BIG - Math.abs(i - j)
+        if (matched >= skipA && matched >= skipB) { best = matched; d = 0 }
+      }
+      if (best < 0) {
+        // 删 / 增打平时朝对角线走，避免把匹配甩到很远的位置
+        if (skipA > skipB || (skipA === skipB && i <= j)) { best = skipA; d = 1 }
+        else { best = skipB; d = 2 }
+      }
+      cur[j] = best
+      dir[i * cols + j] = d
+    }
+    const tmp = next
+    next = cur
+    cur = tmp
+  }
+  const ops = []
+  let i = 0
+  let j = 0
+  while (i < n && j < m) {
+    const d = dir[i * cols + j]
+    if (d === 0) { ops.push({ type: 'same', ai: i, bi: j }); i++; j++ }
+    else if (d === 1) { ops.push({ type: 'del', ai: i, bi: null }); i++ }
+    else { ops.push({ type: 'add', ai: null, bi: j }); j++ }
+  }
+  while (i < n) { ops.push({ type: 'del', ai: i, bi: null }); i++ }
+  while (j < m) { ops.push({ type: 'add', ai: null, bi: j }); j++ }
+  return ops
+}
+
 /** 按行对比，返回 [{ type: 'same'|'add'|'del', a, b, text }]（a / b 为 1 起的行号，缺省 null） */
+const DP_CELL_LIMIT = 4_000_000 // 中段 n×m 超过这个格子数就退回 Myers，避免超大文件吃内存
+
 export function diffLines(aText, bText) {
   const a = String(aText ?? '').replace(/\r\n/g, '\n').split('\n')
   const b = String(bText ?? '').replace(/\r\n/g, '\n').split('\n')
   if (aText === '' && bText === '') return []
   // 旧实现是 (n+1)×(m+1) 整表 DP（2000 行就吃 16MB、超限直接报错）；
-  // 现在先剥公共前后缀、再对中段跑 Myers：相近的大文件只按真正变化的行算，快且省内存。
+  // 现在先剥公共前后缀再对中段对齐：相近的大文件只按真正变化的行算，快且省内存。
   if (a.length > 200000 || b.length > 200000) throw new Error('文本行数过多（单侧上限 200000 行），请分段对比')
   let head = 0
   while (head < a.length && head < b.length && a[head] === b[head]) head++
@@ -824,8 +877,9 @@ export function diffLines(aText, bText) {
   const ops = []
   for (let i = 0; i < head; i++) ops.push({ type: 'same', a: i + 1, b: i + 1, text: a[i] })
   if (midA.length && midB.length) {
-    // 差异步数上限：超过（两边几乎完全不同）就退化为「删整段 + 加整段」，仍能看出改动区间
-    const mid = myersLineOps(midA, midB, 4000)
+    const mid = (midA.length + 1) * (midB.length + 1) <= DP_CELL_LIMIT
+      ? dpLineOps(midA, midB)
+      : myersLineOps(midA, midB, 4000) // 超大文件：差异步数上限，超过就退化为「删整段 + 加整段」
     if (mid) {
       for (const op of mid) {
         if (op.type === 'same') ops.push({ type: 'same', a: head + op.ai + 1, b: head + op.bi + 1, text: midA[op.ai] })

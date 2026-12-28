@@ -6,9 +6,10 @@
           <span class="tool-badge is-err">{{ tt('tools.statusError') }}</span>
         </template>
         <template v-else-if="hasResult">
-          <span class="tool-badge is-ok">{{ tt('tools.diff.added') }} {{ stats.add }}</span>
-          <span class="tool-badge is-err">{{ tt('tools.diff.removed') }} {{ stats.del }}</span>
-          <span v-if="stats.add === 0 && stats.del === 0" class="tool-badge is-ok">{{ tt('tools.diff.same') }}</span>
+          <span v-if="stats.add" class="tool-badge is-ok">{{ tt('tools.diff.added') }} {{ stats.add }}</span>
+          <span v-if="stats.del" class="tool-badge is-err">{{ tt('tools.diff.removed') }} {{ stats.del }}</span>
+          <span v-if="stats.mod" class="tool-badge is-info">{{ tt('tools.diff.modified') }} {{ stats.mod }}</span>
+          <span v-if="!stats.add && !stats.del && !stats.mod" class="tool-badge is-ok">{{ tt('tools.diff.same') }}</span>
         </template>
         <span v-else class="tool-hint">{{ tt('tools.diff.empty') }}</span>
         <label v-if="mode === 'view' && hasResult && !error" class="diff-only-toggle">
@@ -74,14 +75,14 @@
           <span class="tool-pane-title">{{ tt('tools.diff.left') }}</span>
           <span class="tool-pane-meta">{{ lineMeta(left) }}</span>
           <span class="tool-flex-spacer"></span>
-          <span v-if="stats.del" class="diff-count del">− {{ stats.del }}</span>
+          <span v-if="stats.changedLeft" class="diff-count del">− {{ stats.changedLeft }}</span>
         </div>
         <div class="diff-head-cell">
           <span class="diff-dot add"></span>
           <span class="tool-pane-title">{{ tt('tools.diff.right') }}</span>
           <span class="tool-pane-meta">{{ lineMeta(right) }}</span>
           <span class="tool-flex-spacer"></span>
-          <span v-if="stats.add" class="diff-count add">+ {{ stats.add }}</span>
+          <span v-if="stats.changedRight" class="diff-count add">+ {{ stats.changedRight }}</span>
         </div>
       </div>
       <div v-if="!hasResult" class="tool-empty">
@@ -159,18 +160,6 @@ const expandedGaps = ref({})
 const scroller = ref(null)
 let timer = 0
 
-const stats = computed(() => {
-  let add = 0
-  let del = 0
-  let same = 0
-  for (const r of rows.value) {
-    if (r.type === 'add') add++
-    else if (r.type === 'del') del++
-    else same++
-  }
-  return { add, del, same }
-})
-
 const lineCount = (s) => (s === '' ? 0 : String(s).replace(/\r\n/g, '\n').split('\n').length)
 const lineMeta = (s) => tt('tools.diff.meta', { lines: lineCount(s), chars: s.length })
 
@@ -223,6 +212,15 @@ const splitRows = computed(() => {
       const dl = dels[k] || null
       const ad = adds[k] || null
       if (dl && ad) {
+        if (dl.text === ad.text) {
+          out.push({
+            key: 's' + i + '_' + k,
+            type: 'same',
+            left: { no: dl.a, text: dl.text },
+            right: { no: ad.b, text: ad.text }
+          })
+          continue
+        }
         const parts = inlineSegs(dl.text, ad.text)
         out.push({
           key: 'm' + i + '_' + k,
@@ -238,6 +236,21 @@ const splitRows = computed(() => {
     }
   }
   return out
+})
+
+/** 统计按最终展示的行算（修改 = 左右配对成一行但内容不同），避免把修改拆成「新增 + 删除」看起来像整段替换 */
+const stats = computed(() => {
+  let add = 0
+  let del = 0
+  let mod = 0
+  let same = 0
+  for (const r of splitRows.value) {
+    if (r.type === 'add') add++
+    else if (r.type === 'del') del++
+    else if (r.type === 'mod') mod++
+    else same++
+  }
+  return { add, del, mod, same, changedLeft: del + mod, changedRight: add + mod }
 })
 
 /** 最终渲染的行：大段相同内容折叠成一条，可点击展开；「只看差异」时全部折叠 */
