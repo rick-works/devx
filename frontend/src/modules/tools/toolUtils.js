@@ -760,29 +760,91 @@ export function textStats(text) {
   }
 }
 
-/** 按行 LCS 对比，返回 [{ type: 'same'|'add'|'del', a, b, text }] */
+/** Myers O(ND) 行级 diff：返回最短编辑脚本 [{ type: 'same'|'add'|'del', ai, bi }]（下标指入参数组），差异步数超过 maxD 返回 null。 */
+function myersLineOps(a, b, maxD) {
+  const n = a.length
+  const m = b.length
+  const cap = Math.min(maxD, n + m)
+  const offset = cap + 1
+  const v = new Int32Array(2 * cap + 3)
+  const trace = []
+  let found = -1
+  outer: for (let d = 0; d <= cap; d++) {
+    trace.push(v.slice())
+    for (let k = -d; k <= d; k += 2) {
+      let x
+      if (k === -d || (k !== d && v[k - 1 + offset] < v[k + 1 + offset])) x = v[k + 1 + offset]
+      else x = v[k - 1 + offset] + 1
+      let y = x - k
+      while (x < n && y < m && a[x] === b[y]) { x++; y++ }
+      v[k + offset] = x
+      if (x >= n && y >= m) { found = d; break outer }
+    }
+  }
+  if (found < 0) return null
+  const ops = []
+  let x = n
+  let y = m
+  for (let d = found; d >= 0; d--) {
+    const vd = trace[d]
+    const k = x - y
+    let prevK
+    if (k === -d || (k !== d && vd[k - 1 + offset] < vd[k + 1 + offset])) prevK = k + 1
+    else prevK = k - 1
+    const prevX = vd[prevK + offset]
+    const prevY = prevX - prevK
+    while (x > prevX && y > prevY) {
+      ops.push({ type: 'same', ai: x - 1, bi: y - 1 })
+      x--
+      y--
+    }
+    if (d > 0) {
+      if (x === prevX) { ops.push({ type: 'add', ai: null, bi: y - 1 }); y-- }
+      else { ops.push({ type: 'del', ai: x - 1, bi: null }); x-- }
+    }
+  }
+  ops.reverse()
+  return ops
+}
+
+/** 按行对比，返回 [{ type: 'same'|'add'|'del', a, b, text }]（a / b 为 1 起的行号，缺省 null） */
 export function diffLines(aText, bText) {
   const a = String(aText ?? '').replace(/\r\n/g, '\n').split('\n')
   const b = String(bText ?? '').replace(/\r\n/g, '\n').split('\n')
   if (aText === '' && bText === '') return []
-  if (a.length > 2000 || b.length > 2000) throw new Error('文本行数过多（单侧上限 2000 行），请分段对比')
-  const n = a.length, m = b.length
-  const dp = new Uint32Array((n + 1) * (m + 1))
-  const W = m + 1
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      dp[i * W + j] = a[i] === b[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1])
-    }
-  }
+  // 旧实现是 (n+1)×(m+1) 整表 DP（2000 行就吃 16MB、超限直接报错）；
+  // 现在先剥公共前后缀、再对中段跑 Myers：相近的大文件只按真正变化的行算，快且省内存。
+  if (a.length > 200000 || b.length > 200000) throw new Error('文本行数过多（单侧上限 200000 行），请分段对比')
+  let head = 0
+  while (head < a.length && head < b.length && a[head] === b[head]) head++
+  let tail = 0
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++
+  const midA = a.slice(head, a.length - tail)
+  const midB = b.slice(head, b.length - tail)
   const ops = []
-  let i = 0, j = 0
-  while (i < n && j < m) {
-    if (a[i] === b[j]) { ops.push({ type: 'same', a: i + 1, b: j + 1, text: a[i] }); i++; j++ }
-    else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) { ops.push({ type: 'del', a: i + 1, b: null, text: a[i] }); i++ }
-    else { ops.push({ type: 'add', a: null, b: j + 1, text: b[j] }); j++ }
+  for (let i = 0; i < head; i++) ops.push({ type: 'same', a: i + 1, b: i + 1, text: a[i] })
+  if (midA.length && midB.length) {
+    // 差异步数上限：超过（两边几乎完全不同）就退化为「删整段 + 加整段」，仍能看出改动区间
+    const mid = myersLineOps(midA, midB, 4000)
+    if (mid) {
+      for (const op of mid) {
+        if (op.type === 'same') ops.push({ type: 'same', a: head + op.ai + 1, b: head + op.bi + 1, text: midA[op.ai] })
+        else if (op.type === 'del') ops.push({ type: 'del', a: head + op.ai + 1, b: null, text: midA[op.ai] })
+        else ops.push({ type: 'add', a: null, b: head + op.bi + 1, text: midB[op.bi] })
+      }
+    } else {
+      for (let i = 0; i < midA.length; i++) ops.push({ type: 'del', a: head + i + 1, b: null, text: midA[i] })
+      for (let j = 0; j < midB.length; j++) ops.push({ type: 'add', a: null, b: head + j + 1, text: midB[j] })
+    }
+  } else {
+    for (let i = 0; i < midA.length; i++) ops.push({ type: 'del', a: head + i + 1, b: null, text: midA[i] })
+    for (let j = 0; j < midB.length; j++) ops.push({ type: 'add', a: null, b: head + j + 1, text: midB[j] })
   }
-  while (i < n) { ops.push({ type: 'del', a: i + 1, b: null, text: a[i] }); i++ }
-  while (j < m) { ops.push({ type: 'add', a: null, b: j + 1, text: b[j] }); j++ }
+  for (let t = 0; t < tail; t++) {
+    const ai = a.length - tail + t
+    const bi = b.length - tail + t
+    ops.push({ type: 'same', a: ai + 1, b: bi + 1, text: a[ai] })
+  }
   return ops
 }
 

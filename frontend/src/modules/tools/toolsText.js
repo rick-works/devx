@@ -181,9 +181,15 @@ const D = {
   'tools.diff.added': ['新增', 'Added'],
   'tools.diff.removed': ['删除', 'Removed'],
   'tools.diff.changed': ['变动', 'Changes'],
-  'tools.diff.empty': ['在左右两侧输入文本后自动逐行对比', 'Enter text on both sides to compare line by line'],
+  'tools.diff.empty': ['在左右两侧输入文本，点「对比」查看差异', 'Enter text on both sides, then click Compare'],
   'tools.diff.same': ['两侧内容完全一致', 'Both sides are identical'],
-  'tools.diff.tooLarge': ['文本行数过多（单侧上限 2000 行），请分段对比', 'Too many lines (limit 2000 per side); compare in chunks'],
+  'tools.diff.tooLarge': ['文本行数过多（单侧上限 200000 行），请分段对比', 'Too many lines (limit 200000 per side); compare in chunks'],
+  'tools.diff.compare': ['对比', 'Compare'],
+  'tools.diff.edit': ['编辑文本', 'Edit text'],
+  'tools.diff.onlyDiff': ['只看差异', 'Differences only'],
+  'tools.diff.collapsed': ['⋯ {n} 行相同内容', '⋯ {n} unchanged lines'],
+  'tools.diff.expand': ['展开', 'Show'],
+  'tools.diff.meta': ['{lines} 行 · {chars} 字符', '{lines} lines · {chars} chars'],
 
   // 键值解析（Cookie / Header / Query）
   'tools.table.name': ['名称', 'Name'],
