@@ -731,6 +731,25 @@ fn reasoning_rejected(message: &str) -> bool {
             && (lower.contains("unsupported") || lower.contains("not supported") || lower.contains("unknown")))
 }
 
+/// 给模型请求用的客户端：与更新下载一样跟随系统代理（环境变量 > 系统代理，且先探测存活）。
+///
+/// 以前这里直接 `ureq::post(url)`（全局默认客户端，不读系统代理）：
+/// 用户浏览器能开网页、模型服务却报「连不上 / os error 10006」。
+/// 拿不到可用代理时照常直连，不影响直连环境。
+fn ai_agent() -> ureq::Agent {
+    let builder = ureq::AgentBuilder::new();
+    match crate::api::sysproxy::resolve() {
+        Some(p) => match ureq::Proxy::new(&p) {
+            Ok(proxy) => builder.proxy(proxy).build(),
+            Err(e) => {
+                tracing::warn!(target: "devx::ai", proxy = %p, error = %e, "代理地址无效，模型请求改为直连");
+                builder.build()
+            }
+        },
+        None => builder.build(),
+    }
+}
+
 /// 发送一次 chat/completions 请求，带 temperature / reasoning_effort 智能容错。
 ///
 /// 第一次发仍带配好的参数；若被上游 400 且错误点名该参数不支持，
@@ -766,7 +785,8 @@ fn post_chat(
                 object.remove("reasoning_effort");
             }
         }
-        match ureq::post(url)
+        match ai_agent()
+            .post(url)
             .timeout(TIMEOUT)
             .set("Content-Type", "application/json")
             .set("Accept", accept)
@@ -1373,7 +1393,8 @@ pub fn embed(model: &ModelEntry, texts: &[String]) -> XResult<Vec<Vec<f32>>> {
     let mut out: Vec<Vec<f32>> = Vec::with_capacity(texts.len());
     for chunk in texts.chunks(EMBED_BATCH) {
         let body = json!({ "model": model.model, "input": chunk });
-        let response = ureq::post(&url)
+        let response = ai_agent()
+            .post(&url)
             .timeout(TIMEOUT)
             .set("Content-Type", "application/json")
             .set("Authorization", &format!("Bearer {}", model.api_key))
