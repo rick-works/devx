@@ -1,5 +1,11 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.4": [
+    "Text compare is now a side-by-side diff view: modified lines are paired left and right, changed lines get red/green backgrounds, side bars and inline highlights, long unchanged stretches collapse with one click to expand, and a Differences only toggle filters the noise; files with thousands of lines stay responsive.",
+    "Fixed AI model requests ignoring the system proxy: with a proxy running, OpenAI and other overseas model services now connect normally instead of failing with a connection error.",
+    "Website refresh: the Download button now opens a version list with direct links (the latest release lists every platform installer right away, older releases are searchable and expandable), and the docs now cover the server operations features in detail."
+  ],
+
   "v3.2.3": [
     "Redesigned model picker: adjust reasoning effort and context size right inside the dropdown with sliders (default High / 300K); hovering any model shows its configuration card; the two columns are independent cards whose heights no longer affect each other, and the model list stays in place while you hover.",
     "Smarter and more resilient Auto: with Auto selected the model parameter card is hidden; models are chosen by task type (fast models for quick jobs such as prompt enhancement and translation, strong models for SQL / agent / analysis); when the preferred model runs out of quota, gets rate-limited or cannot be reached, the next available model is tried automatically instead of failing outright.",
