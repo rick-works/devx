@@ -1,5 +1,9 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.5": [
+    "The server terminal now keeps its state when you switch to another tab and come back: output, scrollback and the remote shell session stay intact instead of reconnecting from scratch.",
+    "The Ports tab now has a Kill button on each row: terminate the process listening on a port after a confirmation and refresh the list automatically; Windows hosts now also show the process PID."
+  ],
   "v3.2.4": [
     "Text compare is now a side-by-side diff view: modified lines are paired left and right, changed lines get red/green backgrounds, side bars and inline highlights, long unchanged stretches collapse with one click to expand, and a Differences only toggle filters the noise; files with thousands of lines stay responsive.",
     "Fixed AI model requests ignoring the system proxy: with a proxy running, OpenAI and other overseas model services now connect normally instead of failing with a connection error.",

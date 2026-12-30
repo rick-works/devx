@@ -3922,6 +3922,7 @@ try {
   Get-NetTCPConnection -ErrorAction Stop | Where-Object { $_.State -eq 'Listen' -or $_.State -eq 'Established' } | ForEach-Object {
     $procName = ''
     try { $procName = (Get-Process -Id $_.OwningProcess -ErrorAction Stop).ProcessName } catch {}
+    if ($procName -and $_.OwningProcess) { $procName = "$procName ($($_.OwningProcess))" }
     $la = [string]$_.LocalAddress
     if ($la -match ':') { $la = '[' + $la + ']' }
     $ra = [string]$_.RemoteAddress
@@ -3931,6 +3932,7 @@ try {
   Get-NetUDPEndpoint -ErrorAction SilentlyContinue | ForEach-Object {
     $procName = ''
     try { $procName = (Get-Process -Id $_.OwningProcess -ErrorAction Stop).ProcessName } catch {}
+    if ($procName -and $_.OwningProcess) { $procName = "$procName ($($_.OwningProcess))" }
     $la = [string]$_.LocalAddress
     if ($la -match ':') { $la = '[' + $la + ']' }
     Write-Output ("udp|UNCONN|{0}:{1}|*:*|{2}" -f $la, $_.LocalPort, $procName)

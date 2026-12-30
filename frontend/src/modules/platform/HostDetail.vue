@@ -708,6 +708,7 @@
                 <th>{{ $t('plat.ops.ports.local') }}</th>
                 <th>{{ $t('plat.ops.ports.peer') }}</th>
                 <th>{{ $t('plat.ops.ports.process') }}</th>
+                <th class="actions-cell">{{ $t('plat.ops.ports.actions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -717,6 +718,19 @@
                 <td class="mono">{{ p.local }}</td>
                 <td class="mono">{{ p.peer || '-' }}</td>
                 <td class="cmd-cell" :title="p.process">{{ p.process || '-' }}</td>
+                <td class="actions-cell">
+                  <el-button
+                    size="small"
+                    text
+                    type="danger"
+                    :disabled="!portPid(p) || !!portBusy"
+                    :loading="!!portPid(p) && portBusy === portPid(p)"
+                    :title="portPid(p) ? '' : $t('plat.ops.ports.killNoPid')"
+                    @click="killPort(p)"
+                  >
+                    {{ $t('plat.ops.ports.kill') }}
+                  </el-button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -932,23 +946,8 @@
       </div>
     </div>
 
-    <!-- 终端：XShell 风格真 PTY + xterm.js；ls 按窗口宽度多列、真实 PS1、流式输出、
-         Ctrl+C / 方向键历史 / Tab 补全全部由远端 shell 原生处理 -->
-    <div v-else-if="tab === 'terminal'" ref="termPaneEl" class="pane terminal-pane" :style="{ background: termThemeBg }">
-      <div
-        ref="xtermEl"
-        class="xterm-host"
-        :class="{ 'with-scrollbar': opsTerminalPrefs.showScrollbar }"
-        :style="{ background: termThemeBg }"
-        @click="focusTerm"
-        @copy.capture="onTermCopy"
-        @paste.capture="onTermPasteCapture"
-        @contextmenu="onTermContextMenu"
-      ></div>
-    </div>
-
     <!-- AI 运行记录：每个对话一条记录，可展开详情、删除单条或清空 -->
-    <div v-else class="pane runs-pane">
+    <div v-else-if="tab === 'runs'" class="pane runs-pane">
       <div class="pane-toolbar runs-toolbar">
         <div class="toolbar-actions">
           <el-input v-model="runFilter" size="small" clearable :prefix-icon="Search" class="pane-filter" :placeholder="$t('plat.ops.runs.filterPlaceholder')" />
@@ -1034,6 +1033,22 @@
           <AiUsageNote v-if="run.usage" :usage="run.usage" align="left" />
         </div>
       </div>
+    </div>
+
+    <!-- 终端：XShell 风格真 PTY + xterm.js；ls 按窗口宽度多列、真实 PS1、流式输出、
+         Ctrl+C / 方向键历史 / Tab 补全全部由远端 shell 原生处理。
+         用 v-show 常驻：切到其他页签再切回来时保留 xterm 输出、滚动历史与远端 shell 现场 -->
+    <div v-show="tab === 'terminal'" ref="termPaneEl" class="pane terminal-pane" :style="{ background: termThemeBg }">
+      <div
+        ref="xtermEl"
+        class="xterm-host"
+        :class="{ 'with-scrollbar': opsTerminalPrefs.showScrollbar }"
+        :style="{ background: termThemeBg }"
+        @click="focusTerm"
+        @copy.capture="onTermCopy"
+        @paste.capture="onTermPasteCapture"
+        @contextmenu="onTermContextMenu"
+      ></div>
     </div>
 
     <el-dialog
@@ -1935,6 +1950,13 @@ const loadingPorts = ref(false)
 const portsError = ref('')
 const portFilter = ref('')
 const portProto = ref('all')
+const portBusy = ref(0)
+// 进程列形如「java (2876743)」：从末尾括号里取出 PID，用于结束占用该端口的进程
+const portPid = (p) => {
+  const s = String(p?.process || '')
+  const m = s.match(/\((\d+)\)(?!.*\(\d+\))/)
+  return m ? Number(m[1]) : 0
+}
 const filteredPorts = computed(() => {
   const kw = portFilter.value.trim().toLowerCase()
   return ports.value.filter((p) => {
@@ -1967,6 +1989,34 @@ const loadPorts = async (silent = false) => {
     }
   } finally {
     if (!silent) loadingPorts.value = false
+  }
+}
+
+const killPort = async (p) => {
+  const pid = portPid(p)
+  if (!pid || portBusy.value) return
+  try {
+    await ElMessageBox.confirm(
+      t('plat.ops.ports.killConfirm', { pid: String(pid), process: p.process || '', local: p.local || '' }),
+      t('plat.ops.ports.killTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('plat.ops.ports.kill'),
+        cancelButtonText: t('plat.common.cancel')
+      }
+    )
+  } catch { return }
+  portBusy.value = pid
+  try {
+    const res = await killOpsProcess(props.host.id, { pid, signal: 'TERM' })
+    if (res?.ok) ElMessage.success(res.message || t('plat.ops.ports.killOk'))
+    else ElMessage.error(res?.message || t('plat.ops.ports.error'))
+    await loadPorts()
+  } catch (e) {
+    ElMessage.error(errMsg(e))
+    await loadPorts()
+  } finally {
+    portBusy.value = 0
   }
 }
 
@@ -2563,6 +2613,8 @@ const closePty = () => {
 
 const fitPty = () => {
   if (!fitAddon || !term || !xtermEl.value) return
+  // 其他页签把终端隐藏（display:none）时尺寸为 0，此时 fit 会把 PTY 误缩成最小行列
+  if (!xtermEl.value.clientWidth || !xtermEl.value.clientHeight) return
   try {
     fitAddon.fit()
     if (ptyWs && ptyWs.readyState === WebSocket.OPEN) {
@@ -2818,12 +2870,20 @@ const switchTab = (id, opts = {}) => {
   if (id === 'ports') loadPorts()
   if (id === 'logs') loadLogs()
   if (id === 'files') loadFiles()
-  if (id === 'terminal') nextTick(() => startPty(!!opts.fresh))
-  else {
-    if (termFullscreen.value && document.fullscreenElement === termPaneEl.value) {
-      document.exitFullscreen?.().catch(() => {})
+  if (id === 'terminal') nextTick(() => {
+    // 切走时不再关闭终端（xterm 与 PTY WebSocket 都保留），切回来只恢复尺寸与焦点；
+    // 只有手工「重新连接」(fresh) 或当前连接已断开时才重建。
+    const alive = !!(term && ptyWs && (ptyWs.readyState === WebSocket.OPEN || ptyWs.readyState === WebSocket.CONNECTING))
+    if (opts.fresh || !alive) {
+      startPty(!!opts.fresh)
+    } else {
+      fitPty()
+      requestAnimationFrame(() => fitPty())
+      focusTerm()
     }
-    closePty()
+  })
+  else if (termFullscreen.value && document.fullscreenElement === termPaneEl.value) {
+    document.exitFullscreen?.().catch(() => {})
   }
   if (id === 'runs') loadRuns()
   if (liveTab.value === id) startLiveRefresh()
@@ -2851,6 +2911,7 @@ const resetForHost = () => {
   portsError.value = ''
   portFilter.value = ''
   portProto.value = 'all'
+  portBusy.value = 0
   logText.value = ''
   logsError.value = ''
   logFilter.value = ''
