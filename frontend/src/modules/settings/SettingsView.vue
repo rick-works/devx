@@ -190,6 +190,7 @@
             <el-form label-width="118px" label-position="left" class="ai-form srv-form">
               <el-form-item :label="$t('settings.server.termTheme')">
                 <el-select v-model="terminalForm.theme" style="width:150px">
+                  <el-option value="auto" :label="$t('settings.server.termThemeAuto')" />
                   <el-option value="dark" :label="$t('settings.server.termThemeDark')" />
                   <el-option value="light" :label="$t('settings.server.termThemeLight')" />
                 </el-select>
@@ -2860,9 +2861,13 @@ const terminalFontOptions = computed(() => {
   if (cur && !list.includes(cur)) list.unshift(cur)
   return list
 })
+const terminalEffectiveTheme = computed(() => {
+  const t = normalizeOpsTerminal(terminalForm).theme
+  return t === 'dark' || t === 'light' ? t : themeResolved.value
+})
 const terminalPreviewStyle = computed(() => {
   const p = normalizeOpsTerminal(terminalForm)
-  const th = opsTerminalTheme(p.theme)
+  const th = opsTerminalTheme(terminalEffectiveTheme.value)
   return {
     fontFamily: opsTerminalFontStack(p.fontFamily),
     fontSize: p.fontSize + 'px',
@@ -2873,7 +2878,7 @@ const terminalPreviewStyle = computed(() => {
     '--pv-dim': th.brightBlack
   }
 })
-const terminalCursorColor = computed(() => opsTerminalTheme(terminalForm.theme).cursor)
+const terminalCursorColor = computed(() => opsTerminalTheme(terminalEffectiveTheme.value).cursor)
 const syncTerminalForm = () => { Object.assign(terminalForm, opsTerminalPrefs.value) }
 const resetTerminalPrefs = () => {
   resetOpsTerminalSettings()
@@ -4321,10 +4326,10 @@ onMounted(() => { if (visible.value) onDialogOpen() })
 .prev-system .pv-ctl { background: #dfe4ee; border-color: #cfd6e2; }
 .prev-system .pv-ctl::after { left: 4px; }
 /* 浅色 */
-.prev-light .pv-sidebar { background: #e2e7f0; }
-.prev-light .pv-main { background: #ffffff; }
-.prev-light .pv-line { background: #e6ebf3; }
-.prev-light .pv-ctl { background: #f1f4f9; border-color: #cfd6e2; }
+.prev-light .pv-sidebar { background: #e4e7ed; }
+.prev-light .pv-main { background: #f8f9fb; }
+.prev-light .pv-line { background: #dfe4ec; }
+.prev-light .pv-ctl { background: #eff1f4; border-color: #cfd6e2; }
 .prev-light .pv-ctl::after { left: 4px; }
 /* 深色 */
 .prev-dark .pv-sidebar { background: #1f222b; }

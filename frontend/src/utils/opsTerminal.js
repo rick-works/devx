@@ -16,7 +16,8 @@ export const opsTerminalDefaults = {
   fontFamily: '',            // '' = 内置系统等宽字体栈；也可填本机字体名
   fontSize: 13,              // 12..22 px
   lineHeight: 1.45,          // 1.0..2.0
-  theme: 'dark',             // dark | light
+  theme: 'auto',             // auto=跟随应用主题 | dark | light
+  themeChosen: false,        // 用户是否显式选过配色主题（旧版本默认 dark 未显式选择 → 迁移为跟随应用）
   cursorStyle: 'block',      // block | underline | bar
   cursorBlink: true,
   scrollback: 5000,          // 500..50000 行
@@ -43,7 +44,7 @@ const THEMES = {
     brightYellow: '#fde047', brightBlue: '#93c5fd', brightMagenta: '#d8b4fe', brightCyan: '#67e8f9', brightWhite: '#fff'
   },
   light: {
-    background: '#fbfcfe', foreground: '#1f2937', cursor: '#2563eb', cursorAccent: '#fbfcfe',
+    background: '#f5f6f8', foreground: '#1f2937', cursor: '#2563eb', cursorAccent: '#f5f6f8',
     selectionBackground: '#bfdbfe', black: '#1f2937', red: '#dc2626', green: '#15803d',
     yellow: '#b45309', blue: '#2563eb', magenta: '#9333ea', cyan: '#0e7490',
     white: '#e5e7eb', brightBlack: '#6b7280', brightRed: '#ef4444', brightGreen: '#16a34a',
@@ -74,7 +75,8 @@ export const normalizeOpsTerminal = (raw) => {
     fontFamily: typeof r.fontFamily === 'string' ? r.fontFamily.trim().slice(0, 80) : '',
     fontSize: clampNum(r.fontSize, 12, 22, d.fontSize, true),
     lineHeight: clampNum(r.lineHeight, 1, 2, d.lineHeight),
-    theme: r.theme === 'light' ? 'light' : 'dark',
+    theme: ['auto', 'dark', 'light'].includes(r.theme) ? r.theme : 'auto',
+    themeChosen: r.themeChosen === true,
     cursorStyle: ['block', 'underline', 'bar'].includes(r.cursorStyle) ? r.cursorStyle : d.cursorStyle,
     cursorBlink: bool('cursorBlink'),
     scrollback: clampNum(r.scrollback, 500, 50000, d.scrollback, true),
@@ -89,7 +91,12 @@ export const normalizeOpsTerminal = (raw) => {
 }
 
 const readStored = () => {
-  try { return JSON.parse(localStorage.getItem(OPS_TERMINAL_LS) || '{}') || {} } catch { return {} }
+  try {
+    const raw = JSON.parse(localStorage.getItem(OPS_TERMINAL_LS) || '{}') || {}
+    // 兼容旧配置：旧版默认 theme=dark 且没有 themeChosen 标记；未显式选过就改为跟随应用主题
+    if (raw.theme === 'dark' && raw.themeChosen !== true) raw.theme = 'auto'
+    return raw
+  } catch { return {} }
 }
 export const getOpsTerminalSettings = () => normalizeOpsTerminal(readStored())
 
@@ -105,7 +112,8 @@ export const opsTerminalPrefs = ref(getOpsTerminalSettings())
 applyRootVars(opsTerminalPrefs.value)
 
 export const saveOpsTerminalSettings = (next) => {
-  const norm = normalizeOpsTerminal(next)
+  // 从设置页/重置保存都视为用户主动选择配色（包含「跟随应用主题」）
+  const norm = normalizeOpsTerminal({ ...next, themeChosen: true })
   opsTerminalPrefs.value = norm
   applyRootVars(norm)
   persistUI(OPS_TERMINAL_LS, JSON.stringify(norm))

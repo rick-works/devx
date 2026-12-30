@@ -4811,10 +4811,10 @@ watch([currentModelLabel, () => ctxTables.value.length, () => locale.value], () 
   display: flex; align-items: center; gap: 6px; flex-shrink: 0;
   height: 30px; box-sizing: border-box; padding: 0 12px;
   font-size: 11px; color: var(--dc-text-dim);
-  border-bottom: 1px solid var(--dc-border-soft);
+  border-bottom: 1px solid var(--dc-border);
   overflow: hidden; white-space: nowrap;
 }
-.ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+.ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dc-success); flex-shrink: 0; }
 .ctx-label { flex-shrink: 0; }
 .ctx-host { color: var(--dc-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ctx-addr { color: var(--dc-text-dim); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; }

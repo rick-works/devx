@@ -1,5 +1,11 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.7": [
+    "Server overview and metric tabs redesigned: CPU / memory / disk values use green / yellow / red severity levels (numbers and progress bars share the color), I/O wait and process count are shown, load averages have an explanatory tooltip, disk usage consistently uses used / total, and the overview CPU reading no longer jumps periodically.",
+    "More accurate process top lists on Linux: helper lines from the sampling script itself (awk / ps, etc.) are filtered out so script text or fake processes no longer appear.",
+    "Server terminal upgrades: a system-information banner (load, disk, memory, swap, processes, NIC IPv4 addresses) appears on connect, the terminal palette follows the app light/dark theme by default (it can still be pinned in settings), and the rounded corner backdrop around the terminal is gone.",
+    "Light theme softened and contrast corrected: large pure-white areas are toned down and dividers are clearer across panels, tables, the terminal and the SQL editor; live refresh now updates every 2 seconds."
+  ],
   "v3.2.6": [
     "Server terminal improvements: the terminal scrollbar is hidden by default; failed connections now show the exact reason (timeout, auth failure, etc.) right in the terminal; the Ports tab can terminate or force-kill the process listening on a port.",
     "Narrow-window layout: the sidebar and quick actions collapse automatically, and the AI assistant opens as an overlay drawer so nothing is clipped or squeezed.",

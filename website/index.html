@@ -1835,14 +1835,35 @@
     <h2 class="sec-title reveal" data-eyebrow="RELEASES">版本</h2>
 
     <div class="rel-timeline">
-      <!-- v3.2.6（最新） -->
+      <!-- v3.2.7（最新） -->
+      <article class="rel-item reveal">
+        <div class="rel-rail"><span class="rel-dot"></span></div>
+        <div class="rel-body">
+          <div class="rel-head">
+            <span class="rel-ver">v3.2.7</span>
+            <span class="rel-tag tag-patch">修订版</span>
+            <span class="rel-tag tag-latest">最新</span>
+            <span class="rel-date">2026-12-30</span>
+          </div>
+          <ul class="rel-notes">
+            <li><b>服务器概览与分项监控重做</b>：CPU / 内存 / 磁盘指标按占用高低用绿 / 黄 / 红分级（数值与进度条同色），新增 I/O 等待与进程数，负载三项补充含义提示；磁盘统一按「已用 / 总量」计算，概览 CPU 使用率不再周期性跳变。</li>
+            <li><b>进程 TOP 列表更准确</b>：Linux 下过滤掉采集脚本自身（awk / ps 等）产生的行，不再混入脚本文本或假进程。</li>
+            <li><b>服务器终端体验升级</b>：连接时显示系统信息横幅（系统负载、磁盘、内存、Swap、进程数、网卡 IPv4），配色默认跟随应用深浅主题（设置里也可固定深 / 浅），并去掉终端外圈圆角背景。</li>
+            <li><b>浅色主题整体柔化并修正对比度</b>：降低大面积纯白亮度、让面板与表格分隔线更清晰，同步覆盖终端与 SQL 编辑器背景；服务器实时刷新统一为每 2 秒。</li>
+          </ul>
+          <div class="rel-links">
+            <a class="btn btn-primary" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.7" target="_blank" rel="noopener">发布说明</a>
+            <a class="btn btn-ghost" href="https://gitee.com/rick-works/devx/releases/tag/v3.2.7" target="_blank" rel="noopener">下载 v3.2.7</a>
+          </div>
+        </div>
+      </article>
+      <!-- v3.2.6 -->
       <article class="rel-item reveal">
         <div class="rel-rail"><span class="rel-dot"></span></div>
         <div class="rel-body">
           <div class="rel-head">
             <span class="rel-ver">v3.2.6</span>
             <span class="rel-tag tag-patch">修订版</span>
-            <span class="rel-tag tag-latest">最新</span>
             <span class="rel-date">2026-12-30</span>
           </div>
           <ul class="rel-notes">

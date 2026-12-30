@@ -119,7 +119,14 @@ export function ensureMonaco() {
     monacoMod.editor.defineTheme('devx-light', {
       base: 'vs', inherit: true,
       rules: [{ token: 'predefined', foreground: '795E26' }],
-      colors: {}
+      colors: {
+        'editor.background': '#F8F9FB',
+        'editor.foreground': '#2C3749',
+        'editor.lineHighlightBackground': '#EEF1F5',
+        'editorLineNumber.foreground': '#8A95A8',
+        'editor.selectionBackground': '#C7D9F5',
+        'editorGutter.background': '#F8F9FB'
+      }
     })
     monacoMod.editor.defineTheme('devx-dark', {
       base: 'vs-dark', inherit: true,

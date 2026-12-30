@@ -328,8 +328,10 @@ pub struct OpsOverview {
     pub uptime: String,
     pub cpu_cores: u64,
     pub load: String,
-    /// 实时 CPU 使用率（0–100），采样失败时为 None。
+    /// 实时 CPU 使用率（0–100，不含 I/O 等待），采样失败时为 None。
     pub cpu_percent: Option<f64>,
+    /// CPU I/O 等待占比（0–100），采样失败时为 None。
+    pub cpu_iowait: Option<f64>,
     /// 进程总数，读取失败时为 None。
     pub process_count: Option<u64>,
     pub mem_total: u64,
@@ -3539,22 +3541,23 @@ pub fn forget_pty_sessions(host_id: &str) {
 const OVERVIEW_SCRIPT: &str = r#"printf '@@hostname=%s\n' "$(hostname 2>/dev/null)"
 printf '@@user=%s\n' "$(id -un 2>/dev/null)"
 printf '@@os=%s\n' "$(. /etc/os-release 2>/dev/null && printf '%s' "$PRETTY_NAME")"
-printf '@@kernel=%s\n' "$(uname -srm 2>/dev/null)"
+printf '@@kernel=%s\n' "$(uname -r 2>/dev/null)"
 printf '@@arch=%s\n' "$(uname -m 2>/dev/null)"
 printf '@@cpu_model=%s\n' "$(awk -F': ' '/^model name/{print $2; exit}' /proc/cpuinfo 2>/dev/null)"
 printf '@@uptime=%s\n' "$(uptime -p 2>/dev/null || uptime 2>/dev/null)"
 printf '@@cpu=%s\n' "$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null)"
 printf '@@load=%s\n' "$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
-printf '@@mem=%s\n' "$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0) printf "%d %d %d", t*1024, (t-a)*1024, a*1024}' /proc/meminfo 2>/dev/null)"
-printf '@@swap=%s\n' "$(awk '/^SwapTotal:/{t=$2} /^SwapFree:/{f=$2} END{if(t>0) printf "%d %d", t*1024, (t-f)*1024}' /proc/meminfo 2>/dev/null)"
+printf '@@mem=%s\n' "$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^MemFree:/{f=$2} /^Buffers:/{b=$2} /^Cached:/{c=$2} END{if(t>0){if(a=="")a=f+b+c;if(a>t)a=t;printf "%.0f %.0f %.0f", t*1024, (t-a)*1024, a*1024}}' /proc/meminfo 2>/dev/null)"
+printf '@@swap=%s\n' "$(awk '/^SwapTotal:/{t=$2} /^SwapFree:/{f=$2} END{if(t>0) printf "%.0f %.0f", t*1024, (t-f)*1024}' /proc/meminfo 2>/dev/null)"
 printf '@@disk=%s\n' "$(df -P -B1 / 2>/dev/null | awk 'NR==2{print $2" "$3" "$4" "$5}')"
 printf '@@disks=%s\n' "$(df -P -B1 2>/dev/null | awk 'NR>1 && $6 ~ /^\// {printf "%s|%s|%s|%s|%s;", $6,$2,$3,$4,$5}')"
 printf '@@addrs=%s\n' "$(hostname -I 2>/dev/null)"
 printf '@@procs=%s\n' "$(ps -e --no-headers 2>/dev/null | wc -l | tr -d ' ')"
-_c1=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6}' /proc/stat 2>/dev/null)
-sleep 0.3
-_c2=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6}' /proc/stat 2>/dev/null)
-printf '@@cpu_pct=%s\n' "$(awk -v a="$_c1" -v b="$_c2" 'BEGIN{split(a,x," ");split(b,y," ");t=y[1]-x[1];i=y[2]-x[2];if(t>0){p=(t-i)*100/t;if(p<0)p=0;if(p>100)p=100;printf "%.2f",p}else printf "0"}')"
+_c1=$(awk '/^cpu /{printf "%.0f %.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5, $6}' /proc/stat 2>/dev/null)
+sleep 0.5 2>/dev/null || sleep 1
+_c2=$(awk '/^cpu /{printf "%.0f %.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5, $6}' /proc/stat 2>/dev/null)
+printf '@@cpu_pct=%s\n' "$(awk -v a="$_c1" -v b="$_c2" 'BEGIN{split(a,x," ");split(b,y," ");t=y[1]-x[1];id=y[2]-x[2];iw=y[3]-x[3];if(t>0){p=(t-id-iw)*100/t;if(p<0)p=0;if(p>100)p=100;printf "%.2f",p}else printf "0"}')"
+printf '@@cpu_iowait=%s\n' "$(awk -v a="$_c1" -v b="$_c2" 'BEGIN{split(a,x," ");split(b,y," ");t=y[1]-x[1];iw=y[3]-x[3];if(t>0){p=iw*100/t;if(p<0)p=0;if(p>100)p=100;printf "%.2f",p}else printf "0"}')"
 printf '@@done=1\n'
 "#;
 
@@ -3621,6 +3624,7 @@ pub fn parse_overview(raw: &str) -> OpsOverview {
         cpu_cores: nums("cpu").first().copied().unwrap_or(0),
         load: get("load"),
         cpu_percent: get("cpu_pct").trim().parse::<f64>().ok().map(|v| v.clamp(0.0, 100.0)),
+        cpu_iowait: get("cpu_iowait").trim().parse::<f64>().ok().map(|v| v.clamp(0.0, 100.0)),
         process_count: get("procs").trim().parse::<u64>().ok(),
         mem_total: mem.first().copied().unwrap_or(0),
         mem_used: mem.get(1).copied().unwrap_or(0),
@@ -3703,11 +3707,11 @@ Emit 'done' '1'
 
 /// 趋势采样脚本（Linux）：只取 CPU 使用率与内存用量，尽量轻量。
 const OVERVIEW_TREND_SCRIPT: &str = r#"
-_c1=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6}' /proc/stat 2>/dev/null)
-sleep 0.3
-_c2=$(awk '/^cpu /{print $2+$3+$4+$5+$6+$7+$8+$9, $5+$6}' /proc/stat 2>/dev/null)
-printf '@@cpu_pct=%s\n' "$(awk -v a="$_c1" -v b="$_c2" 'BEGIN{split(a,x," ");split(b,y," ");t=y[1]-x[1];i=y[2]-x[2];if(t>0){p=(t-i)*100/t;if(p<0)p=0;if(p>100)p=100;printf "%.2f",p}else printf "0"}')"
-printf '@@mem=%s\n' "$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} END{if(t>0) printf "%d %d", (t-a)*1024, t*1024}' /proc/meminfo 2>/dev/null)"
+_c1=$(awk '/^cpu /{printf "%.0f %.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5, $6}' /proc/stat 2>/dev/null)
+sleep 0.5 2>/dev/null || sleep 1
+_c2=$(awk '/^cpu /{printf "%.0f %.0f %.0f\n", $2+$3+$4+$5+$6+$7+$8+$9, $5, $6}' /proc/stat 2>/dev/null)
+printf '@@cpu_pct=%s\n' "$(awk -v a="$_c1" -v b="$_c2" 'BEGIN{split(a,x," ");split(b,y," ");t=y[1]-x[1];id=y[2]-x[2];iw=y[3]-x[3];if(t>0){p=(t-id-iw)*100/t;if(p<0)p=0;if(p>100)p=100;printf "%.2f",p}else printf "0"}')"
+printf '@@mem=%s\n' "$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^MemFree:/{f=$2} /^Buffers:/{b=$2} /^Cached:/{c=$2} END{if(t>0){if(a=="")a=f+b+c;if(a>t)a=t;printf "%.0f %.0f", (t-a)*1024, t*1024}}' /proc/meminfo 2>/dev/null)"
 "#;
 
 /// 趋势采样脚本（Windows PowerShell）。
@@ -3966,9 +3970,10 @@ $events | Sort-Object TimeCreated | ForEach-Object {
 "#;
 
 const LINUX_PROCESS_SCRIPT: &str = r#"
+_ps_marker='@@devx-ps-list'
 docker_loaded=0
 docker_map=''
-ps -eo pid=,user=,pcpu=,pmem=,rss=,args= --sort=__SORT__ 2>/dev/null | head -n __LIMIT__ | while read -r pid user cpu mem rss args; do
+ps -eo pid=,comm=,user=,pcpu=,pmem=,rss=,args= --sort=__SORT__ 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 !~ /^(awk|gawk|mawk|nawk|ps|head|sort|tr|wc)$/ && $0 !~ /@@devx-ps-list/ && $0 !~ /@@[a-z0-9_]+=/ { print }' | head -n __LIMIT__ | while read -r pid comm user cpu mem rss args; do
   svc='-'
   if [ -r "/proc/$pid/cgroup" ]; then
     while IFS= read -r line; do
@@ -5309,7 +5314,7 @@ mod tests {
 
     #[test]
     fn overview_parser_reads_markers() {
-        let raw = "@@hostname=web-01\n@@user=root\n@@os=Ubuntu 24.04.1 LTS\n@@kernel=Linux 6.8 x86_64\n@@arch=x86_64\n@@cpu_model=Intel(R) Xeon(R) CPU\n@@uptime=up 3 days\n@@cpu=8\n@@load=0.10 0.20 0.30\n@@mem=8589934592 4294967296 4294967296\n@@swap=2147483648 1073741824\n@@disk=107374182400 53687091200 53687091200 50%\n@@disks=/|107374182400|53687091200|53687091200|50%;/data|214748364800|107374182400|107374182400|50%;\n@@addrs=192.0.2.10 10.0.0.5\n@@procs=186\n@@cpu_pct=37.5\n@@done=1\n";
+        let raw = "@@hostname=web-01\n@@user=root\n@@os=Ubuntu 24.04.1 LTS\n@@kernel=Linux 6.8 x86_64\n@@arch=x86_64\n@@cpu_model=Intel(R) Xeon(R) CPU\n@@uptime=up 3 days\n@@cpu=8\n@@load=0.10 0.20 0.30\n@@mem=8589934592 4294967296 4294967296\n@@swap=2147483648 1073741824\n@@disk=107374182400 53687091200 53687091200 50%\n@@disks=/|107374182400|53687091200|53687091200|50%;/data|214748364800|107374182400|107374182400|50%;\n@@addrs=192.0.2.10 10.0.0.5\n@@procs=186\n@@cpu_pct=37.5\n@@cpu_iowait=4.25\n@@done=1\n";
         let ov = parse_overview(raw);
         assert_eq!(ov.hostname, "web-01");
         assert_eq!(ov.os, "Ubuntu 24.04.1 LTS");
@@ -5317,6 +5322,7 @@ mod tests {
         assert_eq!(ov.cpu_model, "Intel(R) Xeon(R) CPU");
         assert_eq!(ov.cpu_cores, 8);
         assert_eq!(ov.cpu_percent, Some(37.5));
+        assert_eq!(ov.cpu_iowait, Some(4.25));
         assert_eq!(ov.process_count, Some(186));
         assert_eq!(ov.mem_total, 8_589_934_592);
         assert_eq!(ov.mem_used, 4_294_967_296);

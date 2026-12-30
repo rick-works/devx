@@ -544,14 +544,14 @@ printf '@@procs=%s\n' "$(ps -e --no-headers 2>/dev/null | wc -l | tr -d ' ')"
 printf '@@stat1=%s\n' "$(tr '\n' ';' < /proc/stat 2>/dev/null)"
 sleep 0.3
 printf '@@stat2=%s\n' "$(tr '\n' ';' < /proc/stat 2>/dev/null)"
-printf '@@top=%s\n' "$(ps -eo pid=,user=,%cpu=,%mem=,args= --sort=-%cpu 2>/dev/null | head -10 | awk '{printf "%s|%s|%s|%s|%s;",$1,$2,$3,$4,substr($0,index($0,$5))}')"
+printf '@@top=%s\n' "$(ps -eo pid=,comm=,user=,%cpu=,%mem=,args= --sort=-%cpu 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 !~ /^(awk|gawk|mawk|nawk|ps|head|sort|tr|wc)$/ && $0 !~ /@@[a-z0-9_]+=/ { cmd=$6; for (i=7; i<=NF; i++) cmd=cmd " " $i; printf "%s|%s|%s|%s|%s;", $1, $3, $4, $5, cmd }' | head -10)"
 printf '@@cpuid=%s\n' "$(lscpu 2>/dev/null | grep -E '^(Architecture|Model name|CPU\(s\)|Thread|Core|Socket|Virtualization|CPU MHz)' | head -12 | tr '\n' ';')"
 printf '@@done=1\n'
 "#;
 
 const LINUX_MEMORY: &str = r#"
 printf '@@meminfo=%s\n' "$(tr '\n' ';' < /proc/meminfo 2>/dev/null)"
-printf '@@top=%s\n' "$(ps -eo pid=,user=,%mem=,rss=,args= --sort=-%mem 2>/dev/null | head -10 | awk '{printf "%s|%s|%s|%s|%s;",$1,$2,$3,$4,substr($0,index($0,$5))}')"
+printf '@@top=%s\n' "$(ps -eo pid=,comm=,user=,%mem=,rss=,args= --sort=-%mem 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 !~ /^(awk|gawk|mawk|nawk|ps|head|sort|tr|wc)$/ && $0 !~ /@@[a-z0-9_]+=/ { cmd=$6; for (i=7; i<=NF; i++) cmd=cmd " " $i; printf "%s|%s|%s|%s|%s;", $1, $3, $4, $5, cmd }' | head -10)"
 printf '@@vmstat=%s\n' "$(vmstat -s 2>/dev/null | head -20 | tr '\n' ';')"
 printf '@@done=1\n'
 "#;

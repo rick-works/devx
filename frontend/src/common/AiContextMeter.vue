@@ -203,12 +203,12 @@ const segments = computed(() => rows.value
   font-variant-numeric: tabular-nums;
   color: var(--dc-text-mid, var(--dc-text));
 }
-.ctx-meter.is-ok .ctx-ring-fill { stroke: #34d399; }
-.ctx-meter.is-warn .ctx-ring-fill { stroke: #f59e0b; }
-.ctx-meter.is-hot .ctx-ring-fill { stroke: #ef4444; }
-.ctx-meter.is-ok .ctx-pct { color: #10b981; }
-.ctx-meter.is-warn .ctx-pct { color: #d97706; }
-.ctx-meter.is-hot .ctx-pct { color: #ef4444; }
+.ctx-meter.is-ok .ctx-ring-fill { stroke: var(--dc-success); }
+.ctx-meter.is-warn .ctx-ring-fill { stroke: var(--dc-warning); }
+.ctx-meter.is-hot .ctx-ring-fill { stroke: var(--dc-danger); }
+.ctx-meter.is-ok .ctx-pct { color: var(--dc-success); }
+.ctx-meter.is-warn .ctx-pct { color: var(--dc-warning); }
+.ctx-meter.is-hot .ctx-pct { color: var(--dc-danger); }
 /* 还没拿到用量（无连接/接口未回）：中性色，不要显示成绿色「正常」状态 */
 .ctx-meter.is-empty .ctx-pct { color: var(--dc-text-weak, var(--dc-text-dim)); }
 .ctx-meter.is-empty .ctx-ring-track { opacity: .45; }
@@ -218,9 +218,9 @@ const segments = computed(() => rows.value
 .ctx-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ctx-pop-title { font-size: 13px; font-weight: 650; color: var(--dc-text-strong, var(--dc-text)); }
 .ctx-pop-pct { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ctx-pop-pct.is-ok { color: #10b981; }
-.ctx-pop-pct.is-warn { color: #d97706; }
-.ctx-pop-pct.is-hot { color: #ef4444; }
+.ctx-pop-pct.is-ok { color: var(--dc-success); }
+.ctx-pop-pct.is-warn { color: var(--dc-warning); }
+.ctx-pop-pct.is-hot { color: var(--dc-danger); }
 .ctx-pop-used { font-size: 11.5px; color: var(--dc-text-dim); font-variant-numeric: tabular-nums; }
 .ctx-pop-bar {
   display: flex;

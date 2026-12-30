@@ -386,7 +386,11 @@
           <div class="ov-hero-main">
             <div class="ov-hostname">{{ overview.hostname || host.name }}</div>
             <div class="ov-os">
-              {{ overview.os || $t('plat.ops.os') }} · {{ overview.kernel || '-' }} · {{ overview.arch || '-' }}
+              <span>{{ overview.os || '-' }}</span>
+              <span v-if="overview.kernel" class="ov-os-sep">·</span>
+              <span v-if="overview.kernel">{{ $t('plat.ops.kernel') }} {{ overview.kernel }}</span>
+              <span v-if="overview.arch" class="ov-os-sep">·</span>
+              <span v-if="overview.arch">{{ overview.arch }}</span>
             </div>
             <div v-if="overview.addresses && overview.addresses.length" class="ov-addrs">
               <span class="ov-addr-label">{{ $t('plat.ops.addresses') }}</span>
@@ -394,7 +398,7 @@
             </div>
           </div>
           <div class="ov-hero-side">
-            <div class="ov-kv"><span>{{ $t('plat.ops.uptime') }}</span><b>{{ overview.uptime || '-' }}</b></div>
+            <div class="ov-kv"><span>{{ $t('plat.ops.uptime') }}</span><b :title="overview.uptime">{{ overview.uptime || '-' }}</b></div>
             <div class="ov-kv"><span>{{ $t('plat.ops.user') }}</span><b>{{ overview.user || host.username }}</b></div>
           </div>
           <div class="ov-hero-actions">
@@ -415,32 +419,43 @@
           </div>
         </div>
         <div class="ov-grid">
-          <div class="ov-card">
+          <div class="ov-card ov-kpi">
             <div class="ov-card-head">
               <span>{{ $t('plat.ops.cpu') }}</span>
-              <b>{{ cpuPercent === null ? '--' : cpuPercent.toFixed(2) + '%' }}</b>
+              <span v-if="overview.cpuCores" class="ov-head-note">{{ overview.cpuCores }} {{ $t('plat.ops.coresUnit') }}</span>
             </div>
-            <div class="ov-usage">
-              <b class="ov-usage-val">{{ overview.cpuCores || '-' }}</b>
-              <span v-if="overview.cpuCores" class="ov-usage-unit">{{ $t('plat.ops.coresUnit') }}</span>
+            <div class="ov-kpi-val" :class="cpuPercent === null ? 'muted' : usageClass(cpuPercent)">
+              <b>{{ cpuPercent === null ? '--' : cpuPercent.toFixed(2) }}</b><i v-if="cpuPercent !== null">%</i>
             </div>
-            <div v-if="loadParts.length" class="ov-loads">
-              <div v-for="(v, i) in loadParts" :key="i" class="ov-load-item">
-                <span>{{ loadLabels[i] }}</span>
-                <b>{{ v }}</b>
+            <div class="bar"><i :style="{ width: Math.min(100, Math.max(0, cpuPercent || 0)) + '%' }" :class="cpuPercent === null ? '' : usageClass(cpuPercent)"></i></div>
+            <div v-if="loadParts.length" class="ov-load-wrap">
+              <div class="ov-sublabel" :title="$t('plat.ops.loadHint')">{{ $t('plat.ops.load') }}</div>
+              <div class="ov-loads">
+                <div v-for="(v, i) in loadParts" :key="i" class="ov-load-item" :title="$t('plat.ops.loadHint')">
+                  <span>{{ loadLabels[i] }}</span>
+                  <b>{{ v }}</b>
+                </div>
               </div>
             </div>
             <div v-else class="ov-loads is-empty">-</div>
+            <div class="ov-facts">
+              <div v-if="overview.cpuIowait !== null && overview.cpuIowait !== undefined" class="ov-fact">
+                <span>{{ $t('plat.ops.ioWait') }}</span>
+                <b :class="{ warnText: Number(overview.cpuIowait) >= 30 }">{{ Number(overview.cpuIowait).toFixed(2) }}%</b>
+              </div>
+            </div>
             <div class="ov-model" :title="overview.cpuModel">
               {{ $t('plat.ops.cpuModel') }} · {{ overview.cpuModel || '-' }}
             </div>
           </div>
-          <div class="ov-card">
+          <div class="ov-card ov-kpi">
             <div class="ov-card-head">
               <span>{{ $t('plat.ops.memory') }}</span>
-              <b>{{ memPercent.toFixed(2) }}%</b>
             </div>
-            <div class="bar"><i :style="{ width: memPercent + '%' }" :class="{ warn: memPercent >= 85 }"></i></div>
+            <div class="ov-kpi-val" :class="usageClass(memPercent)">
+              <b>{{ memPercent.toFixed(2) }}</b><i>%</i>
+            </div>
+            <div class="bar"><i :style="{ width: Math.min(100, Math.max(0, memPercent)) + '%' }" :class="usageClass(memPercent)"></i></div>
             <div class="ov-facts">
               <div class="ov-fact"><span>{{ $t('plat.ops.used') }}</span><b>{{ formatBytes(overview.memUsed) }}</b></div>
               <div class="ov-fact"><span>{{ $t('plat.ops.total') }}</span><b>{{ formatBytes(overview.memTotal) }}</b></div>
@@ -451,26 +466,31 @@
               </div>
             </div>
           </div>
-          <div class="ov-card">
+          <div class="ov-card ov-kpi">
             <div class="ov-card-head">
               <span>{{ $t('plat.ops.disk') }}</span>
-              <b>{{ diskPercent.toFixed(2) }}%</b>
             </div>
-            <div class="bar"><i :style="{ width: diskPercent + '%' }" :class="{ warn: diskPercent >= 85 }"></i></div>
+            <div class="ov-kpi-val" :class="usageClass(diskPercent)">
+              <b>{{ diskPercent.toFixed(2) }}</b><i>%</i>
+            </div>
+            <div class="bar"><i :style="{ width: Math.min(100, Math.max(0, diskPercent)) + '%' }" :class="usageClass(diskPercent)"></i></div>
             <div class="ov-facts">
               <div class="ov-fact"><span>{{ $t('plat.ops.used') }}</span><b>{{ formatBytes(overview.diskUsed) }}</b></div>
               <div class="ov-fact"><span>{{ $t('plat.ops.total') }}</span><b>{{ formatBytes(overview.diskTotal) }}</b></div>
               <div class="ov-fact"><span>{{ $t('plat.ops.avail') }}</span><b>{{ formatBytes(overview.diskAvail) }}</b></div>
             </div>
           </div>
-          <div class="ov-card">
+          <div class="ov-card ov-kpi">
             <div class="ov-card-head">
               <span>{{ $t('plat.ops.kernel') }}</span>
-              <b v-if="overview.arch">{{ overview.arch }}</b>
+              <span v-if="overview.arch" class="ov-head-note">{{ overview.arch }}</span>
             </div>
             <div class="ov-kernel">{{ overview.kernel || '-' }}</div>
             <div class="ov-facts">
-              <div class="ov-fact"><span>{{ $t('plat.ops.os') }}</span><b>{{ overview.os || '-' }}</b></div>
+              <div class="ov-fact"><span>{{ $t('plat.ops.os') }}</span><b :title="overview.os">{{ overview.os || '-' }}</b></div>
+              <div v-if="overview.processCount !== null && overview.processCount !== undefined" class="ov-fact">
+                <span>{{ $t('plat.ops.processCount') }}</span><b>{{ overview.processCount }}</b>
+              </div>
               <div class="ov-fact"><span>{{ $t('plat.ops.collectedAt') }}</span><b>{{ formatTime(overview.collectedAt) }}</b></div>
             </div>
           </div>
@@ -489,9 +509,9 @@
           </div>
           <div v-for="d in overview.disks" :key="d.mount" class="disk-row">
             <span class="disk-mount" :title="d.mount">{{ d.mount }}</span>
-            <div class="bar disk-bar"><i :style="{ width: pctNum(d.usePct) + '%' }" :class="{ warn: pctNum(d.usePct) >= 85 }"></i></div>
+            <div class="bar disk-bar"><i :style="{ width: pctOf(d.used, d.total) + '%' }" :class="usageClass(pctOf(d.used, d.total))"></i></div>
             <span class="disk-size">{{ formatBytes(d.used) }} / {{ formatBytes(d.total) }} · {{ $t('plat.ops.avail') }} {{ formatBytes(d.avail) }}</span>
-            <b class="disk-pct">{{ pctNum(d.usePct).toFixed(2) + '%' }}</b>
+            <b class="disk-pct" :class="usageClass(pctOf(d.used, d.total))">{{ pctOf(d.used, d.total).toFixed(2) + '%' }}</b>
           </div>
         </div>
       </template>
@@ -559,8 +579,8 @@
               <td class="mono pid-cell num">{{ p.pid }}</td>
               <td class="mono service-cell" :title="p.service || ''">{{ p.service || '-' }}</td>
               <td class="mono">{{ p.user }}</td>
-              <td class="num">{{ Number(p.cpu || 0).toFixed(1) }}</td>
-              <td class="num">{{ Number(p.mem || 0).toFixed(1) }}</td>
+              <td class="num" :class="usageClass(p.cpu)">{{ Number(p.cpu || 0).toFixed(1) }}</td>
+              <td class="num" :class="usageClass(p.mem)">{{ Number(p.mem || 0).toFixed(1) }}</td>
               <td class="num">{{ formatKb(p.rssKb) }}</td>
               <td class="cmd-cell" :title="p.command">{{ p.command }}</td>
               <td class="actions-cell">
@@ -1109,13 +1129,14 @@ import AiUsageNote from '../../common/AiUsageNote.vue'
 import { renderMarkdown } from '../../utils/markdown'
 import { t } from '../../utils/i18n'
 import { opsTerminalPrefs, opsTerminalTheme, opsTerminalFontStack } from '../../utils/opsTerminal'
+import { getResolvedTheme, onResolvedThemeChange } from '../../utils/theme'
 import { isRdpHost } from '../../utils/opsToolbar'
 import { RDP_EXPERIENCES, defaultRdpOptions } from '../../utils/rdpOptions'
 import { rdpConnMode, rememberRdpConn, rememberWebRdp, forgetRdpConn } from '../../utils/rdpConnState'
 import { pickSaveTarget, saveToTarget } from '../../utils/useExportTask'
 import { errMsg } from '../../utils/errMsg'
 import {
-  getOpsOverview, getOpsTrend, listOpsRuns, deleteOpsRun, clearOpsRuns, execOpsHost, completeOpsHost,
+  getOpsOverview, listOpsRuns, deleteOpsRun, clearOpsRuns, execOpsHost, completeOpsHost,
   testOpsHost, startOpsRdp, cleanupOpsRdp, saveOpsRdpOptions, checkOpsRdpCredssp,
   listOpsProcesses, killOpsProcess, listOpsServices, opsServiceAction,
   listOpsPorts, getOpsLogs, listOpsFiles, readOpsFile, writeOpsFile, uploadOpsFile,
@@ -1589,12 +1610,15 @@ const swapPercent = computed(() => {
   if (!o?.swapTotal) return 0
   return Math.min(100, pct2((o.swapUsed / o.swapTotal) * 100))
 })
+const pctOf = (used, total) => {
+  const u = Number(used) || 0
+  const t = Number(total) || 0
+  return t > 0 ? Math.min(100, pct2((u / t) * 100)) : 0
+}
 const diskPercent = computed(() => {
   const o = overview.value
-  // 与「磁盘」详细监控同用 df 的使用率（diskUsed/diskTotal 会受 5% 保留块影响而偏低）
-  if (o?.diskUsePct) return Math.min(100, pctNum(o.diskUsePct))
-  if (!o?.diskTotal) return 0
-  return Math.min(100, pct2((o.diskUsed / o.diskTotal) * 100))
+  // 统一用「已用 / 总量」计算，和下方磁盘分区行的口径一致（df 的 Use% 会把保留块算进分母，看起来对不上）
+  return pctOf(o?.diskUsed, o?.diskTotal)
 })
 const cpuPercent = computed(() => {
   const o = overview.value
@@ -1606,93 +1630,6 @@ const loadParts = computed(() =>
 )
 const loadLabels = computed(() => [t('plat.ops.load1m'), t('plat.ops.load5m'), t('plat.ops.load15m')])
 
-// ---------- 概览趋势（CPU / 内存）
-const trendPoints = ref([])
-const TREND_INTERVAL = 4000
-const TREND_MAX = 60
-let trendTimer = null
-let trendFetching = false
-const pushTrendPoint = (pt) => {
-  if (!pt) return
-  const cpu = Math.round(Number(pt.cpu))
-  const mem = Math.round(Number(pt.mem))
-  if (!Number.isFinite(cpu) || !Number.isFinite(mem)) return
-  const list = trendPoints.value.slice()
-  list.push({
-    cpu: Math.max(0, Math.min(100, cpu)),
-    mem: Math.max(0, Math.min(100, mem)),
-    at: Date.now()
-  })
-  if (list.length > TREND_MAX) list.splice(0, list.length - TREND_MAX)
-  trendPoints.value = list
-}
-const loadTrend = async () => {
-  if (!props.host?.id || trendFetching) return
-  trendFetching = true
-  try {
-    const res = await getOpsTrend(props.host.id)
-    pushTrendPoint({ cpu: res?.cpuPercent, mem: res?.memPercent })
-  } catch {
-    // 单次采样失败忽略，下一轮继续
-  } finally {
-    trendFetching = false
-  }
-}
-const stopTrendSampling = () => {
-  if (trendTimer) {
-    clearInterval(trendTimer)
-    trendTimer = null
-  }
-}
-const startTrendSampling = () => {
-  if (trendTimer) return
-  loadTrend()
-  trendTimer = setInterval(() => {
-    if (tab.value === 'overview' && props.host?.id) loadTrend()
-  }, TREND_INTERVAL)
-}
-const formatClock = (ms) => {
-  const d = new Date(ms)
-  const p = (x) => String(x).padStart(2, '0')
-  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
-}
-const trendPctText = (key) => {
-  const pts = trendPoints.value
-  if (!pts.length) return '--'
-  return `${pts[pts.length - 1][key]}%`
-}
-const trendSummary = (key) => {
-  const pts = trendPoints.value
-  if (!pts.length) return t('plat.ops.trend.waiting')
-  let sum = 0
-  let max = 0
-  for (const p of pts) {
-    sum += p[key]
-    if (p[key] > max) max = p[key]
-  }
-  return t('plat.ops.trend.summary', { avg: Math.round(sum / pts.length), max })
-}
-const trendTip = (pt, key) => {
-  const label = key === 'cpu' ? 'CPU' : t('plat.ops.memory')
-  return `${formatClock(pt.at)} · ${label} ${pt[key]}%`
-}
-const trendY = (v) => 96 - (Math.max(0, Math.min(100, Number(v) || 0)) * 0.92)
-const trendLinePoints = (key) => {
-  const pts = trendPoints.value
-  if (!pts.length) return ''
-  if (pts.length === 1) {
-    const y = trendY(pts[0][key]).toFixed(2)
-    return `0,${y} 100,${y}`
-  }
-  return pts
-    .map((p, i) => `${((i / (pts.length - 1)) * 100).toFixed(2)},${trendY(p[key]).toFixed(2)}`)
-    .join(' ')
-}
-const trendAreaPoints = (key) => {
-  const line = trendLinePoints(key)
-  return line ? `0,100 ${line} 100,100` : ''
-}
-
 const formatBytes = (n) => {
   const v = Number(n) || 0
   if (v <= 0) return '0 B'
@@ -1703,7 +1640,13 @@ const formatBytes = (n) => {
   return `${x >= 100 ? x.toFixed(0) : x.toFixed(1)} ${units[i]}`
 }
 const formatKb = (kb) => formatBytes((Number(kb) || 0) * 1024)
-const pctNum = (s) => Math.max(0, Math.min(100, parseFloat(String(s || '').replace('%', '')) || 0))
+// 概览资源占用等级色：正常绿 / 偏高黄 / 吃紧红（数字与进度条共用同一颜色）
+const usageClass = (v, mid = 70, high = 85) => {
+  const n = Number(v) || 0
+  if (n >= high) return 'lv-high'
+  if (n >= mid) return 'lv-mid'
+  return 'lv-ok'
+}
 
 const formatTime = (s) => {
   if (!s) return '-'
@@ -2530,6 +2473,9 @@ let ptyLastCols = 0
 let ptyLastRows = 0
 // 记录用户在终端里交互式敲下的命令（供底部工具栏「历史命令」复用）
 let termLineBuf = ''
+// 终端初始 MOTD 横幅写出前，暂存远端 PTY 首屏输出（提示符 / Last login 等），保证横幅排在它们前面
+let ptyBannerPending = false
+let ptyPendingChunks = []
 
 // 状态变化实时上报给宿主 tab 栏（绿点=已连接，灰点=未连接）：
 // SSH 主机：终端连通或概览采集成功任一成立即视为已连接；
@@ -2550,8 +2496,15 @@ const reportTermStatus = () => {
 }
 watch([termStatus, hostReachable, rdpState], reportTermStatus)
 
-// 服务器设置里的终端偏好（外观/交互）在运行中修改会热更新到当前 xterm 实例
-const termThemeBg = computed(() => opsTerminalTheme(opsTerminalPrefs.value.theme).background)
+// 服务器设置里的终端偏好（外观/交互）在运行中修改会热更新到当前 xterm 实例；
+// 配色主题为 auto 时跟随应用浅色/深色主题（浅色应用下不再是一整块黑色终端）
+const appTheme = ref(getResolvedTheme())
+let offAppTheme = null
+const termMode = computed(() => {
+  const t = opsTerminalPrefs.value.theme
+  return t === 'dark' || t === 'light' ? t : appTheme.value
+})
+const termThemeBg = computed(() => opsTerminalTheme(termMode.value).background)
 watch(opsTerminalPrefs, (p) => {
   if (!term) return
   term.options.cursorBlink = p.cursorBlink
@@ -2560,11 +2513,14 @@ watch(opsTerminalPrefs, (p) => {
   term.options.fontSize = p.fontSize
   term.options.lineHeight = p.lineHeight
   term.options.scrollback = p.scrollback
-  term.options.theme = { ...opsTerminalTheme(p.theme) }
+  term.options.theme = { ...opsTerminalTheme(termMode.value) }
   nextTick(() => {
     fitPty()
     requestAnimationFrame(() => fitPty())
   })
+})
+watch(appTheme, () => {
+  if (term) term.options.theme = { ...opsTerminalTheme(termMode.value) }
 })
 
 const focusTerm = () => { if (term) term.focus() }
@@ -2614,8 +2570,83 @@ const sendToTerminal = async (command) => {
 
 const clearTerminal = () => { if (term) { term.clear(); term.focus() } }
 
+// 终端初始化横幅：仿 Ubuntu 登录 MOTD 的「Welcome + 系统信息」样式（对齐到固定列，信息来自概览采集）
+const motdRow = (label, value) => `  \x1b[90m${(label + ':').padEnd(34)}\x1b[0m${value}`
+const buildMotdBanner = (ov, hostAddr, hostPort) => {
+  const title = String(ov?.os || '').trim() || props.host?.name || hostAddr || 'host'
+  const isWin = /windows/i.test(title)
+  let detail = ''
+  if (ov?.kernel) {
+    detail = ` (${isWin ? '' : 'GNU/Linux '}${ov.kernel}${!isWin && ov.arch ? ' ' + ov.arch : ''})`
+  }
+  const lines = [t('plat.ops.terminal.motdWelcome', { os: title + detail }), '']
+  lines[0] = `\x1b[36m${lines[0]}\x1b[0m`
+  const at = formatTime(ov?.collectedAt || new Date().toISOString())
+  lines.push(`  \x1b[90m${t('plat.ops.terminal.motdInfoAt', { time: at })}\x1b[0m`)
+  const rows = []
+  if (ov) {
+    if (ov.load) rows.push([t('plat.ops.terminal.motdLoad'), String(ov.load).trim()])
+    if (Number(ov.diskTotal) > 0) {
+      rows.push([
+        t('plat.ops.terminal.motdDisk'),
+        `${pctOf(ov.diskUsed, ov.diskTotal).toFixed(2)}% of ${formatBytes(ov.diskTotal)}`
+      ])
+    }
+    if (Number(ov.memTotal) > 0) {
+      rows.push([t('plat.ops.terminal.motdMem'), `${pctOf(ov.memUsed, ov.memTotal).toFixed(2)}%`])
+    }
+    if (Number(ov.swapTotal) > 0) {
+      rows.push([t('plat.ops.terminal.motdSwap'), `${pctOf(ov.swapUsed, ov.swapTotal).toFixed(2)}%`])
+    }
+    if (ov.processCount !== null && ov.processCount !== undefined) {
+      rows.push([t('plat.ops.terminal.motdProc'), String(ov.processCount)])
+    }
+    const addrs = (ov.addresses || []).filter(Boolean)
+    if (addrs.length) rows.push([t('plat.ops.terminal.motdIpv4'), addrs.join(' ')])
+  }
+  lines.push('')
+  if (rows.length) {
+    for (const [k, v] of rows) lines.push(motdRow(k, v))
+  } else {
+    lines.push(`  \x1b[90m${t('plat.ops.terminal.bannerEstablished')} ${hostAddr}:${hostPort}\x1b[0m`)
+  }
+  lines.push('', '')
+  return lines.join('\r\n')
+}
+// 等概览数据就绪（onMounted 已并发请求 loadOverview，通常 1 秒内到；超时自己补一次）
+const waitForMotdOverview = async (hostId) => {
+  const deadline = Date.now() + 4500
+  while (Date.now() < deadline) {
+    if (props.host?.id !== hostId) return null
+    if (overview.value) return overview.value
+    await new Promise((r) => setTimeout(r, 100))
+  }
+  if (props.host?.id === hostId && overview.value) return overview.value
+  try {
+    return await Promise.race([
+      getOpsOverview(hostId),
+      new Promise((resolve) => setTimeout(() => resolve(null), 2000))
+    ])
+  } catch {
+    return null
+  }
+}
+const writeMotdBanner = async (ws, t0, hostId) => {
+  const ov = await waitForMotdOverview(hostId)
+  if (ptyWs !== ws || term !== t0) return
+  const hostAddr = props.host?.host || ''
+  const hostPort = props.host?.port || 22
+  t0.write(buildMotdBanner(ov, hostAddr, hostPort))
+  ptyBannerPending = false
+  const chunks = ptyPendingChunks
+  ptyPendingChunks = []
+  for (const chunk of chunks) t0.write(chunk)
+}
+
 const closePty = () => {
   termLineBuf = ''
+  ptyBannerPending = false
+  ptyPendingChunks = []
   if (ptyResizeObserver) { ptyResizeObserver.disconnect(); ptyResizeObserver = null }
   if (ptyWs) {
     const ws = ptyWs
@@ -2711,7 +2742,7 @@ const startPty = (fresh = false) => {
     lineHeight: tp.lineHeight,
     scrollback: tp.scrollback,
     allowProposedApi: true,
-    theme: { ...opsTerminalTheme(tp.theme) }
+    theme: { ...opsTerminalTheme(termMode.value) }
   })
   fitAddon = new FitAddon()
   term.loadAddon(fitAddon)
@@ -2746,13 +2777,11 @@ const startPty = (fresh = false) => {
   ws.onopen = () => {
     if (ptyWs !== ws) return
     termStatus.value = 'open'
-    // 每次连上都先打 XShell 风格的连接信息（无论第几次连接、重连都一样），
-    // 与 XShell 一致；真正的 Last login / PS1 由远端 shell 随后输出。
-    const hostAddr = props.host?.host || ''
-    const hostPort = props.host?.port || 22
-    t0.writeln('\x1b[90m' + t('plat.ops.terminal.bannerConnecting', { host: hostAddr, port: hostPort }) + '\x1b[0m')
-    t0.writeln('\x1b[90m' + t('plat.ops.terminal.bannerEstablished') + '\x1b[0m')
-    t0.writeln('\x1b[90m' + t('plat.ops.terminal.bannerEscape') + '\x1b[0m')
+    // 终端初始化信息改成 Ubuntu 登录 MOTD 风格的系统信息欢迎块；先缓存远端首屏输出，
+    // 等概览数据到达写完横幅后再按顺序放出（保证横幅在提示符 / Last login 之前）
+    ptyBannerPending = true
+    ptyPendingChunks = []
+    void writeMotdBanner(ws, t0, props.host?.id || '')
     fitPty()
     nextTick(focusTerm)
   }
@@ -2761,10 +2790,15 @@ const startPty = (fresh = false) => {
     if (typeof ev.data === 'string') {
       // 远端 PTY 输出走二进制帧；文本帧只用于服务端下发起始失败原因
       t0.write('\r\n\x1b[31m' + ev.data + '\x1b[0m\r\n')
-    } else if (ev.data instanceof ArrayBuffer) t0.write(new Uint8Array(ev.data))
+    } else if (ev.data instanceof ArrayBuffer) {
+      if (ptyBannerPending) ptyPendingChunks.push(new Uint8Array(ev.data))
+      else t0.write(new Uint8Array(ev.data))
+    }
   }
   ws.onclose = () => {
     if (ptyWs !== ws) return
+    ptyBannerPending = false
+    ptyPendingChunks = []
     termStatus.value = 'closed'
     t0.writeln('\r\n\x1b[33m' + t('plat.ops.terminal.bannerClose') + '\x1b[0m')
     t0.writeln('\x1b[33m' + t('plat.ops.terminal.disconnected') + '\x1b[0m')
@@ -2880,8 +2914,6 @@ const switchTab = (id, opts = {}) => {
   tab.value = id
   stopLiveRefresh()
   if (id === 'overview' && !overview.value && !loadingOverview.value) loadOverview()
-  if (id !== 'overview') stopTrendSampling()
-  else startTrendSampling()
   if (id === 'processes') loadProcesses()
   if (id === 'services') loadServices()
   if (id === 'ports') loadPorts()
@@ -2909,8 +2941,6 @@ const switchTab = (id, opts = {}) => {
 const resetForHost = () => {
   stopLiveRefresh()
   liveTab.value = ''
-  stopTrendSampling()
-  trendPoints.value = []
   overview.value = null
   overviewError.value = ''
   hostReachable.value = false
@@ -2968,7 +2998,6 @@ const resetForHost = () => {
   }
   loadOverview()
   loadRuns()
-  startTrendSampling()
 }
 
 // 供父级页签右键「重新连接」调用：RDP 桌面页签直接重新唤起桌面会话；
@@ -2985,6 +3014,7 @@ watch(() => [props.host?.id, isRdp.value], ([id, rdp], [oldId, oldRdp]) => {
 })
 onMounted(() => {
   document.addEventListener('fullscreenchange', onTermFullscreenChange)
+  offAppTheme = onResolvedThemeChange((r) => { appTheme.value = r })
   if (isRdp.value) {
     syncRdpOpts()
     restoreRdpConn()
@@ -2992,13 +3022,14 @@ onMounted(() => {
   } else {
     tab.value = 'terminal'
   }
-  loadOverview(); loadRuns(); startTrendSampling()
+  loadOverview(); loadRuns()
   if (!isRdp.value) nextTick(() => startPty(false))
 })
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onTermFullscreenChange)
+  if (offAppTheme) { offAppTheme(); offAppTheme = null }
   if (document.fullscreenElement === termPaneEl.value) document.exitFullscreen?.().catch(() => {})
-  closePty(); stopLiveRefresh(); stopTrendSampling(); clearTransfers()
+  closePty(); stopLiveRefresh(); clearTransfers()
 })
 </script>
 
@@ -3006,18 +3037,19 @@ onBeforeUnmount(() => {
 .host-detail :deep(.el-button > span) { display: inline-flex; align-items: center; gap: 5px; }
 .host-detail { height: 100%; display: flex; flex-direction: column; min-height: 0; padding: 0 6px 6px; overflow: hidden; }
 /* 内页签条与右侧 AI 面板「当前主机」条同高 30px：两者上下边与分隔线完全对齐 */
-.host-tabs { display: flex; gap: 2px; margin-top: 0; height: 30px; box-sizing: border-box; align-items: stretch; border-bottom: 1px solid var(--dc-border-soft); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.host-tabs { display: flex; gap: 2px; margin-top: 0; height: 30px; box-sizing: border-box; align-items: center; padding: 0 2px; border-bottom: 1px solid var(--dc-border-soft); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
 .host-tabs::-webkit-scrollbar { display: none; }
-.host-tab { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 100%; padding: 0 8px; border: none; background: transparent; color: var(--dc-text-dim); cursor: pointer; font-size: 12.5px; border-radius: 6px 6px 0 0; white-space: nowrap; flex-shrink: 0; transition: color .15s, background .15s; }
-.host-tab .el-icon { font-size: 13px; }
-.host-tab .tab-ai-mark { font-size: 14px; flex-shrink: 0; }
+.host-tab { position: relative; display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border: none; background: transparent; color: var(--dc-text-dim); cursor: pointer; font-family: inherit; font-size: 12.5px; line-height: 1; border-radius: 6px; white-space: nowrap; flex-shrink: 0; transition: color .15s, background .15s; }
+.host-tab .el-icon { font-size: 13px; opacity: .72; transition: opacity .15s; }
+.host-tab .tab-ai-mark { font-size: 14px; flex-shrink: 0; opacity: .8; transition: opacity .15s; }
 .host-tab:hover { color: var(--dc-text); background: var(--dc-bg-hover); }
-.host-tab.active { color: var(--dc-primary); font-weight: 600; }
-.host-tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--dc-primary); border-radius: 2px; }
+.host-tab:hover .el-icon, .host-tab:hover .tab-ai-mark { opacity: 1; }
+.host-tab.active { color: var(--dc-primary); background: var(--dc-primary-wash); font-weight: 600; }
+.host-tab.active .el-icon, .host-tab.active .tab-ai-mark { opacity: 1; }
 /* 页签行里「AI 运行记录」后面的应用内桌面全屏图标按钮 */
-.host-tab.rdp-fullscreen-tab { padding: 0 7px; }
+.host-tab.rdp-fullscreen-tab { padding: 0 7px; margin-left: auto; }
 .host-tab.rdp-fullscreen-tab .el-icon { font-size: 15px; }
-.host-tab.rdp-fullscreen-tab.is-on { color: var(--dc-primary); }
+.host-tab.rdp-fullscreen-tab.is-on { color: var(--dc-primary); background: var(--dc-primary-wash); }
 .host-tab.rdp-fullscreen-tab:disabled { opacity: .4; cursor: not-allowed; }
 .host-tab.rdp-fullscreen-tab:disabled:hover { color: var(--dc-text-dim); background: transparent; }
 .pane { flex: 1; min-height: 0; overflow: auto; padding-top: 9px; display: flex; flex-direction: column; }
@@ -3033,7 +3065,7 @@ onBeforeUnmount(() => {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* 通用工具栏 */
-.pane-toolbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-shrink: 0; margin-bottom: 10px; flex-wrap: wrap; }
+.pane-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-shrink: 0; margin-bottom: 10px; padding: 7px 10px; flex-wrap: wrap; border: 1px solid var(--dc-border-soft); border-radius: 10px; background: var(--dc-bg-card); }
 .pane-hint { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.5; color: var(--dc-text-dim); max-width: 640px; }
 .pane-hint .el-icon { margin-top: 2px; font-size: 13px; color: var(--dc-primary); flex-shrink: 0; }
 .toolbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
@@ -3044,98 +3076,109 @@ onBeforeUnmount(() => {
 .proto-select { width: 108px; }
 
 /* 概览 */
-.ov-hero { display: flex; align-items: center; gap: 24px; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, var(--dc-bg-card), var(--dc-bg-soft)); border: 1px solid var(--dc-border-soft); flex-shrink: 0; }
-.ov-hero-main { flex: 1; min-width: 0; }
+.ov-hero { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 16px 18px; border-radius: 12px; background: linear-gradient(135deg, var(--dc-bg-card), var(--dc-bg-soft)); border: 1px solid var(--dc-border-soft); flex-shrink: 0; }
+.ov-hero-main { flex: 1 1 240px; min-width: 200px; }
 .ov-hostname { font-size: 20px; font-weight: 650; color: var(--dc-text-strong); }
-.ov-os { margin-top: 4px; font-size: 12px; color: var(--dc-text-dim); word-break: break-word; }
+.ov-os { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; margin-top: 5px; font-size: 12px; color: var(--dc-text-dim); word-break: break-word; }
+.ov-os-sep { opacity: .45; }
 .ov-addrs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
 .ov-addr-label { font-size: 11px; color: var(--dc-text-dim); }
 .ov-addr { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--dc-bg-hover); color: var(--dc-text-mid); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-.ov-hero-side { display: flex; gap: 22px; }
-.ov-kv { display: flex; flex-direction: column; gap: 3px; }
+.ov-hero-side { display: flex; flex-wrap: wrap; gap: 10px 22px; }
+.ov-kv { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ov-kv span { font-size: 11px; color: var(--dc-text-dim); }
 .ov-kv b { font-size: 12px; font-weight: 550; color: var(--dc-text); max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-hero-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+.ov-hero-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 .ov-live.active,
 .live-toggle.active {
-  --el-button-text-color: #4ade80; --el-button-bg-color: rgba(74, 222, 128, .12); --el-button-border-color: rgba(74, 222, 128, .45);
-  --el-button-hover-text-color: #4ade80; --el-button-hover-bg-color: rgba(74, 222, 128, .2); --el-button-hover-border-color: rgba(74, 222, 128, .65);
-  --el-button-active-text-color: #4ade80; --el-button-active-bg-color: rgba(74, 222, 128, .24); --el-button-active-border-color: rgba(74, 222, 128, .7);
+  --el-button-text-color: var(--dc-success); --el-button-bg-color: var(--dc-success-wash); --el-button-border-color: color-mix(in srgb, var(--dc-success) 45%, transparent);
+  --el-button-hover-text-color: var(--dc-success); --el-button-hover-bg-color: color-mix(in srgb, var(--dc-success) 20%, transparent); --el-button-hover-border-color: color-mix(in srgb, var(--dc-success) 65%, transparent);
+  --el-button-active-text-color: var(--dc-success); --el-button-active-bg-color: color-mix(in srgb, var(--dc-success) 24%, transparent); --el-button-active-border-color: color-mix(in srgb, var(--dc-success) 70%, transparent);
 }
 .host-detail .el-button.ov-live.active,
 .host-detail .el-button.live-toggle.active {
-  color: #4ade80;
-  background: rgba(74, 222, 128, .12);
+  color: var(--dc-success);
+  background: var(--dc-success-wash);
 }
 .host-detail .el-button.ov-live.active:hover,
 .host-detail .el-button.live-toggle.active:hover {
-  color: #4ade80;
-  background: rgba(74, 222, 128, .2);
+  color: var(--dc-success);
+  background: color-mix(in srgb, var(--dc-success) 20%, transparent);
 }
-.live-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; margin-right: 5px; box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); animation: live-pulse 1.6s infinite; }
+.live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dc-success); margin-right: 5px; box-shadow: 0 0 0 0 color-mix(in srgb, var(--dc-success) 55%, transparent); animation: live-pulse 1.6s infinite; }
 @keyframes live-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(74, 222, 128, .55); }
-  70% { box-shadow: 0 0 0 5px rgba(74, 222, 128, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dc-success) 55%, transparent); }
+  70% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--dc-success) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--dc-success) 0%, transparent); }
 }
-.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; flex-shrink: 0; }
+.ov-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; flex-shrink: 0; }
+@media (max-width: 1180px) {
+  .ov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .ov-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .ov-detail-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--dc-border-soft); border-radius: 10px; background: var(--dc-bg-input); flex-shrink: 0; }
 .ov-detail-label { font-size: 11.5px; color: var(--dc-text-weak); margin-right: 4px; }
 .ov-detail-btn { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border: 1px solid var(--dc-border); border-radius: 6px; background: var(--dc-bg-soft); color: var(--dc-text); font-family: inherit; font-size: 12px; cursor: pointer; transition: all .15s; }
 .ov-detail-btn:hover { border-color: var(--dc-primary-light); background: var(--dc-primary-wash); color: var(--dc-primary); }
 .ov-detail-btn .el-icon { font-size: 11px; }
 .ov-card { padding: 14px 16px; border-radius: 12px; background: var(--dc-bg-card); border: 1px solid var(--dc-border-soft); min-width: 0; }
+.ov-kpi { display: flex; flex-direction: column; }
+.ov-kpi .ov-facts { margin-top: auto; padding-top: 12px; }
 .ov-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--dc-text-dim); }
 .ov-card-head b { font-size: 13px; color: var(--dc-text-strong); font-weight: 600; }
-.ov-usage { display: flex; align-items: baseline; gap: 3px; margin-top: 8px; }
-.ov-usage-val { font-size: 28px; line-height: 1.1; font-weight: 650; color: var(--dc-text-strong); font-variant-numeric: tabular-nums; }
-.ov-usage-unit { font-size: 13px; font-weight: 600; color: var(--dc-text-mid); }
-.ov-loads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.ov-head-note { font-size: 11px; color: var(--dc-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60%; }
+.ov-kpi-val { display: flex; align-items: baseline; gap: 2px; margin-top: 8px; color: var(--dc-success); font-variant-numeric: tabular-nums; }
+.ov-kpi-val b { font-size: 30px; line-height: 1.1; font-weight: 650; }
+.ov-kpi-val i { font-style: normal; font-size: 14px; font-weight: 600; color: currentColor; opacity: .72; }
+.ov-kpi-val.lv-mid { color: var(--dc-warning); }
+.ov-kpi-val.lv-high { color: var(--dc-danger); }
+.ov-kpi-val.muted { color: var(--dc-text-dim); }
+.ov-sublabel { margin-top: 10px; font-size: 10.5px; color: var(--dc-text-dim); }
+.ov-loads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
 .ov-loads.is-empty { display: block; font-size: 11px; color: var(--dc-text-dim); }
 .ov-load-item { display: flex; flex-direction: column; gap: 2px; padding: 5px 7px; border-radius: 7px; background: var(--dc-bg-soft); min-width: 0; }
-.ov-load-item span { font-size: 10.5px; color: var(--dc-text-dim); white-space: nowrap; }
+.ov-load-item span { font-size: 10.5px; color: var(--dc-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ov-load-item b { font-size: 13px; font-weight: 600; color: var(--dc-text); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ov-model { margin-top: 10px; font-size: 11px; line-height: 1.5; color: var(--dc-text-dim); word-break: break-word; }
-.ov-kernel { margin-top: 10px; font-size: 14px; color: var(--dc-text); word-break: break-all; }
+.ov-kernel { margin-top: 10px; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--dc-text-strong); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; word-break: break-all; }
 .ov-card-foot { margin-top: 8px; font-size: 11px; color: var(--dc-text-dim); }
-.ov-facts { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+.ov-facts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .ov-fact { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; font-size: 11.5px; }
 .ov-fact span { color: var(--dc-text-dim); flex-shrink: 0; }
 .ov-fact b { color: var(--dc-text); font-weight: 550; font-variant-numeric: tabular-nums; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-trends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; flex-shrink: 0; }
-.ov-trend-card { min-width: 0; }
-.trend-chart { position: relative; height: 104px; margin-top: 12px; border-bottom: 1px solid var(--dc-border-soft); border-radius: 6px 6px 0 0; background-image: linear-gradient(to top, var(--dc-border-soft) 1px, transparent 1px); background-size: 100% 25%; background-position: bottom; overflow: hidden; }
-.trend-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.trend-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.trend-line.is-cpu { stroke: var(--dc-primary-light); }
-.trend-line.is-mem { stroke: #4ade80; }
-.trend-area { stroke: none; }
-.trend-area.is-cpu { fill: var(--dc-primary-wash); }
-.trend-area.is-mem { fill: rgba(74, 222, 128, .16); }
-.trend-hits { position: absolute; inset: 0; display: flex; align-items: stretch; }
-.trend-hit { flex: 1 1 0; min-width: 0; }
-@media (max-width: 720px) {
-  .ov-trends { grid-template-columns: minmax(0, 1fr); }
-}
+.ov-fact b.warnText { color: var(--dc-warning); }
 .panel-count { font-size: 11px; color: var(--dc-text-dim); background: var(--dc-bg-hover); border-radius: 999px; padding: 1px 8px; }
 .bar { margin-top: 14px; height: 6px; border-radius: 999px; background: var(--dc-bg-hover); overflow: hidden; }
 .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--dc-primary), var(--dc-primary-light)); transition: width .3s; }
 .bar i.warn { background: linear-gradient(90deg, var(--dc-warning), #ff8a4c); }
+.bar i.lv-ok { background: linear-gradient(90deg, var(--dc-success), color-mix(in srgb, var(--dc-success) 72%, white)); }
+.bar i.lv-mid { background: linear-gradient(90deg, var(--dc-warning), color-mix(in srgb, var(--dc-warning) 72%, white)); }
+.bar i.lv-high { background: linear-gradient(90deg, var(--dc-danger), color-mix(in srgb, var(--dc-danger) 72%, white)); }
 .ov-disks { margin-top: 12px; flex-shrink: 0; }
 .disk-row { display: grid; grid-template-columns: minmax(90px, 140px) minmax(80px, 1fr) minmax(180px, 1.4fr) 46px; align-items: center; gap: 12px; padding: 9px 0 2px; border-top: 1px dashed var(--dc-border-soft); margin-top: 8px; font-size: 12px; }
 .disk-row:first-of-type { border-top: none; margin-top: 4px; }
 .disk-mount { color: var(--dc-text-strong); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .disk-bar { margin-top: 0; }
 .disk-size { color: var(--dc-text-dim); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.disk-pct { text-align: right; font-size: 12px; font-weight: 600; color: var(--dc-text); font-variant-numeric: tabular-nums; }
+.disk-pct { text-align: right; font-size: 12px; font-weight: 600; color: var(--dc-success); font-variant-numeric: tabular-nums; }
+.disk-pct.lv-mid { color: var(--dc-warning); }
+.disk-pct.lv-high { color: var(--dc-danger); }
 
 /* 表格 */
-.table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--dc-border-soft); border-radius: 10px; background: var(--dc-bg-card); }
+.table-wrap { flex: 1; min-height: 0; overflow: auto; border: 1px solid var(--dc-border-soft); border-radius: 12px; background: var(--dc-bg-card); }
 .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.data-table th { position: sticky; top: 0; z-index: 1; background: var(--dc-bg-soft); color: var(--dc-text-dim); font-weight: 550; font-size: 11px; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--dc-border-soft); white-space: nowrap; }
-.data-table td { padding: 7px 10px; border-bottom: 1px solid var(--dc-border-soft); color: var(--dc-text); vertical-align: middle; }
+.data-table th { position: sticky; top: 0; z-index: 1; background: var(--dc-bg-soft); color: var(--dc-text-dim); font-weight: 600; font-size: 11px; letter-spacing: .02em; text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--dc-border-soft); white-space: nowrap; }
+.data-table td { padding: 8px 12px; border-bottom: 1px solid var(--dc-border-soft); color: var(--dc-text); vertical-align: middle; }
+.data-table tbody tr { transition: background .12s; }
+.data-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--dc-bg-soft) 45%, transparent); }
 .data-table tbody tr:hover { background: var(--dc-bg-hover); }
+.data-table tbody tr:last-child td { border-bottom: none; }
 .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table td.num.lv-ok { color: var(--dc-success); }
+.data-table td.num.lv-mid { color: var(--dc-warning); font-weight: 600; }
+.data-table td.num.lv-high { color: var(--dc-danger); font-weight: 600; }
 .data-table .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; white-space: nowrap; }
 .data-table th.num { text-align: right; }
 .data-table .center { text-align: center; }
@@ -3146,10 +3189,10 @@ onBeforeUnmount(() => {
 .proc-table th:nth-child(1) { width: 76px; }
 .proc-table th:nth-child(2) { width: 138px; }
 .proc-table th:nth-child(3) { width: 84px; }
-.proc-table th:nth-child(4) { width: 60px; }
-.proc-table th:nth-child(5) { width: 60px; }
+.proc-table th:nth-child(4) { width: 64px; }
+.proc-table th:nth-child(5) { width: 64px; }
 .proc-table th:nth-child(6) { width: 84px; }
-.proc-table th:nth-child(8) { width: 96px; }
+.proc-table th:nth-child(8) { width: 108px; }
 html[lang="en-US"] .proc-table th:nth-child(8) { width: 152px; }
 .proc-table .cmd-cell { max-width: none; }
 .proc-table .service-cell { color: var(--dc-text-mid); }
@@ -3160,23 +3203,24 @@ html[lang="en-US"] .proc-table th:nth-child(8) { width: 152px; }
 .data-table .actions-cell .el-button + .el-button { margin-left: 2px; }
 .svc-table { table-layout: fixed; }
 .svc-table th:nth-child(1) { width: 182px; }
-.svc-table th:nth-child(2) { width: 108px; }
-.svc-table th:nth-child(4) { width: 204px; }
-html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
+.svc-table th:nth-child(2) { width: 112px; }
+.svc-table th:nth-child(4) { width: 216px; }
+html[lang="en-US"] .svc-table th:nth-child(4) { width: 256px; }
 .svc-actions { min-width: 0; }
 .unit-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .unit-name { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--dc-text-strong); font-weight: 550; }
 .unit-load { margin-left: 6px; font-size: 10.5px; color: var(--dc-text-weak); }
 .svc-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dc-text-mid); }
-.svc-badge { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--dc-bg-hover); color: var(--dc-text-mid); white-space: nowrap; }
-.svc-ok { color: #4ade80; background: rgba(74, 222, 128, .12); }
+.svc-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 2px 8px; border-radius: 999px; line-height: 1.4; background: var(--dc-bg-hover); color: var(--dc-text-mid); white-space: nowrap; }
+.svc-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; flex-shrink: 0; }
+.svc-ok { color: var(--dc-success); background: var(--dc-success-wash); }
 .svc-bad { color: var(--dc-danger); background: rgba(255, 97, 97, .14); }
 .svc-warn { color: var(--dc-warning); background: rgba(245, 179, 77, .14); }
 .svc-dim { color: var(--dc-text-dim); }
 .raw-panel { margin-top: 10px; flex-shrink: 0; border: 1px solid var(--dc-border-soft); border-radius: 10px; background: var(--dc-bg-card); overflow: hidden; }
 .raw-panel summary { cursor: pointer; padding: 8px 12px; font-size: 12px; color: var(--dc-text-dim); user-select: none; }
 .raw-pre { margin: 0; padding: 10px 12px; max-height: 260px; overflow: auto; background: var(--dc-bg-code); color: var(--dc-text-mid); font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
-.log-view { flex: 1; min-height: 0; margin: 0; overflow: auto; padding: 12px 14px; border-radius: 10px; background: var(--dc-bg-code); border: 1px solid var(--dc-border-soft); color: var(--dc-text); font-size: var(--dc-ops-log-fs, 12px); line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.log-view { flex: 1; min-height: 0; margin: 0; overflow: auto; padding: 12px 14px; border-radius: 12px; background: var(--dc-bg-code); border: 1px solid var(--dc-border-soft); color: var(--dc-text); font-size: var(--dc-ops-log-fs, 12px); line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 
 /* 文件 */
 .files-pane { gap: 10px; }
@@ -3195,8 +3239,8 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .transfer-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--dc-primary), var(--dc-primary-light)); transition: width .15s; }
 .transfer-pct { width: 36px; text-align: right; color: var(--dc-text-mid); font-variant-numeric: tabular-nums; flex-shrink: 0; }
 .transfer-state { max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dc-text-dim); flex-shrink: 0; }
-.transfer-item.is-done .transfer-bar i { background: #4ade80; }
-.transfer-item.is-done .transfer-state, .transfer-item.is-done > .el-icon { color: #4ade80; }
+.transfer-item.is-done .transfer-bar i { background: var(--dc-success); }
+.transfer-item.is-done .transfer-state, .transfer-item.is-done > .el-icon { color: var(--dc-success); }
 .transfer-item.is-error .transfer-bar i { background: var(--dc-danger); }
 .transfer-item.is-error .transfer-state, .transfer-item.is-error > .el-icon { color: var(--dc-danger); }
 .transfer-close { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: none; border-radius: 5px; background: transparent; color: var(--dc-text-dim); cursor: pointer; flex-shrink: 0; transition: all .15s; }
@@ -3216,11 +3260,11 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .file-editor :deep(.el-textarea__inner) { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--dc-ops-editor-fs, 12.5px); line-height: 1.55; }
 
 /* 终端（xterm.js 真 PTY） */
-.terminal-pane { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding-top: 8px; }
+.terminal-pane { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding-top: 0; }
 .terminal-pane:fullscreen { padding: 0; width: 100%; height: 100%; }
-.terminal-pane:fullscreen .xterm-host { border: none; border-radius: 0; padding: 8px 12px; }
+.terminal-pane:fullscreen .xterm-host { padding: 8px 12px; }
 .pane-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dc-text-dim); flex-shrink: 0; }
-.xterm-host { flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #0e1117; border: 1px solid var(--dc-border-soft); padding: 8px 10px; }
+.xterm-host { flex: 1; min-height: 0; overflow: hidden; border-radius: 0; background: #0e1117; border: none; padding: 10px 12px; }
 .xterm-host :deep(.xterm) { height: 100%; }
 /* xterm v6 用自绘的 .xterm-scrollable-element > .scrollbar 滚动条，旧规则只藏在 .xterm-viewport 上；
    默认隐藏以保持界面干净，仅开启「显示滚动条」偏好时显示 */
@@ -3293,10 +3337,10 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .md-body :deep(a) { color: var(--dc-primary); text-decoration: none; }
 .md-body :deep(hr) { border: none; border-top: 1px solid var(--dc-border); margin: 8px 0; }
 .risk-badge, .status-badge, .step-status { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--dc-bg-hover); color: var(--dc-text-mid); white-space: nowrap; }
-.rk-read { color: #4ade80; background: rgba(74, 222, 128, .12); }
+.rk-read { color: var(--dc-success); background: var(--dc-success-wash); }
 .rk-change { color: var(--dc-warning); background: rgba(245, 179, 77, .14); }
 .rk-destructive { color: var(--dc-danger); background: rgba(255, 97, 97, .14); }
-.st-completed, .st-success { color: #4ade80; background: rgba(74, 222, 128, .12); }
+.st-completed, .st-success { color: var(--dc-success); background: var(--dc-success-wash); }
 .st-failed { color: var(--dc-danger); background: rgba(255, 97, 97, .14); }
 .st-running { color: var(--dc-primary); background: var(--dc-primary-wash); }
 .st-cancelled, .st-rejected { color: var(--dc-text-dim); }
@@ -3367,7 +3411,7 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .rdp-status-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rdp-status-actions { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; margin-left: auto; }
 .rdp-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dc-text-weak); flex-shrink: 0; }
-.rdp-status-line.ok .rdp-status-dot { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .16); }
+.rdp-status-line.ok .rdp-status-dot { background: var(--dc-success); box-shadow: 0 0 0 3px color-mix(in srgb, var(--dc-success) 16%, transparent); }
 .rdp-status-line.ok .rdp-status-text { color: var(--dc-text-mid); }
 .rdp-status-line.bad .rdp-status-dot { background: var(--dc-danger); box-shadow: 0 0 0 3px rgba(255, 97, 97, .14); }
 .rdp-link {

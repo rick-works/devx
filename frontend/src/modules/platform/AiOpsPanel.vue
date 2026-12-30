@@ -1613,8 +1613,8 @@ onBeforeUnmount(() => {
   background: var(--dc-primary); opacity: .85;
 }
 /* 当前主机条：高 30px，与左侧主机内页签栏（.host-tabs）上下边对齐 */
-.ai-context { display: flex; align-items: center; gap: 6px; height: 30px; box-sizing: border-box; padding: 0 12px; font-size: 11px; color: var(--dc-text-dim); border-bottom: 1px solid var(--dc-border-soft); flex-shrink: 0; overflow: hidden; white-space: nowrap; }
-.ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; flex-shrink: 0; }
+.ai-context { display: flex; align-items: center; gap: 6px; height: 30px; box-sizing: border-box; padding: 0 12px; font-size: 11px; color: var(--dc-text-dim); border-bottom: 1px solid var(--dc-border); flex-shrink: 0; overflow: hidden; white-space: nowrap; }
+.ctx-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dc-success); flex-shrink: 0; }
 .ctx-label { flex-shrink: 0; }
 .ctx-host { color: var(--dc-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .ctx-addr { color: var(--dc-text-dim); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; }
@@ -1890,7 +1890,7 @@ onBeforeUnmount(() => {
   0%, 100% { box-shadow: 0 0 0 0 rgba(245, 108, 108, .35); }
   50% { box-shadow: 0 0 0 4px rgba(245, 108, 108, .12); }
 }
-.composer-hint { margin-top: 6px; text-align: center; font-size: 10.5px; color: var(--dc-text-weak); line-height: 1.4; }
+.composer-hint { margin-top: 6px; text-align: center; font-size: 10.5px; color: var(--dc-text-dim); line-height: 1.4; }
 
 /* 记忆抽屉（与数据库 AI 面板同一套样式：标题 / 一行记忆卡 / 删除按钮） */
 .mate-drawer { max-width: 92vw; }

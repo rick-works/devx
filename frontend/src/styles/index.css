@@ -159,50 +159,53 @@
 html[data-theme="light"] {
   color-scheme: light;
 
-  /* ---- 背景层级 ---- */
-  --dc-bg: #eef1f6;
-  --dc-bg-deep: #e4e9f2;
-  --dc-bg-sidebar: #e2e7f0;
-  --dc-bg-card: #ffffff;
-  --dc-bg-raised: #ffffff;
-  --dc-bg-soft: #f4f6fb;
-  --dc-bg-code: #f7f9fd;
+  /* ---- 背景层级 ----
+     浅色主题整体压低亮度：原来大片 #ffffff 纯白卡片 + 冷蓝白底，从深色切过来
+     整屏亮度骤增，容易刺眼（用户反馈"切到浅色刺眼"）。统一改成柔和纸白/中性灰。 */
+  --dc-bg: #e9ecf0;
+  --dc-bg-deep: #e0e3e9;
+  --dc-bg-sidebar: #e4e7ed;
+  --dc-bg-card: #f8f9fb;
+  --dc-bg-raised: #fafbfc;
+  --dc-bg-soft: #eff1f4;
+  --dc-bg-code: #f4f5f7;
   /* 语句/代码预览块（浅色主题）：浅底深字，和 --dc-bg-soft 同一档，不再单独压深 */
-  --dc-code-bg: #f4f6fb;
-  --dc-bg-input: #ffffff;
-  --dc-bg-pop: #ffffff;
-  /* 悬停提示统一配色（浅色主题）：白底深字，投影更淡 */
-  --dc-tip-bg: #ffffff;
-  --dc-tip-fg: #12203a;
+  --dc-code-bg: #eff1f4;
+  --dc-bg-input: #f8f9fb;
+  --dc-bg-pop: #fbfbfc;
+  /* 悬停提示统一配色（浅色主题）：柔白底深字，投影更淡 */
+  --dc-tip-bg: #fbfbfc;
+  --dc-tip-fg: #243044;
   --dc-tip-shadow: 0 8px 24px rgba(15, 23, 42, .16);
-  --dc-bg-hover: #e8edf6;
-  /* 原来是 #f1f4f9 —— 与斑马纹 --dc-bg-soft(#f4f6fb) 几乎同色，表头看着就是"又一行数据"。
-     换成明显更深、也更偏蓝的一档，读起来才像"表头"。 */
-  --dc-bg-table-head: #e4ebf8;
-  --dc-table-head-line: #c3d0e6;
+  --dc-bg-hover: #e3e7ee;
+  /* 表头比数据区深一档，和斑马纹/卡片区拉开层次 */
+  --dc-bg-table-head: #e4e8f0;
+  --dc-table-head-line: #c3cbd8;
   /* 吸顶"浮起感"：表头压着数据滚动时，在表头下沿投一道很轻的影（滚回顶部即消失） */
   --dc-head-shadow: rgba(15, 23, 42, .14);
   /* 提示条（浅色覆盖）：浅底深字的经典警示条 */
   --dc-warn-wash: #fdf6ec;
   --dc-warn-border: #f3d19e;
   --dc-warn-text: #b88230;
-  --dc-scrollbar: #c4cdda;
-  --dc-scrollbar-hover: #adb8c9;
+  --dc-scrollbar: #bfc7d3;
+  --dc-scrollbar-hover: #a8b3c3;
   --dc-mask: rgba(30, 41, 59, .34);
 
-  /* ---- 边框 ---- */
-  --dc-border: #dde3ec;
-  --dc-border-soft: #e7ecf3;
-  --dc-border-strong: #c6d0dd;
-  --dc-border-hover: #9fb0c5;
+  /* ---- 边框 ----
+     浅色底上原来的 #dde3ec / #e7ecf3 与底色对比只有 1.04~1.29，分隔线几乎看不见
+     （用户反馈 AI 面板头部/当前主机条下方的线看不清）。整体压深一档，兼顾白卡片与侧栏底色。 */
+  --dc-border: #c5cfdf;
+  --dc-border-soft: #d3dbe8;
+  --dc-border-strong: #b0bed2;
+  --dc-border-hover: #8fa3bd;
 
   /* ---- 文本 ---- */
-  --dc-text: #2a3547;
-  --dc-text-strong: #12203a;
-  --dc-text-mid: #4b586e;
-  --dc-text-dim: #67748a;
-  --dc-text-weak: #98a3b5;
-  --dc-muted: #6c7890;
+  --dc-text: #2c3749;
+  --dc-text-strong: #1c2638;
+  --dc-text-mid: #4a566b;
+  --dc-text-dim: #5b677c;
+  --dc-text-weak: #7d8a9f;
+  --dc-muted: #5f6c82;
   --dc-sql-kw: #7c3aed;
   --dc-sql-kw-wash: rgba(124, 58, 237, .12);
   --dc-sql-hl: #b45309;
@@ -251,6 +254,14 @@ html[data-theme="dark"] {
   color-scheme: dark;
   /* 变量取 :root 深色值，无需重复定义 */
 }
+
+/* 浅色主题下的 HTTP 方法角标：POST/PUT/PATCH 的深色主题亮色（橙/紫/青）在白底上对比不足，
+   统一换成同色系深一档的色值（各组件里的 .method-tag 共用同一套语义）。 */
+html[data-theme="light"] .method-tag[data-method="GET"] { background: var(--dc-success-wash); }
+html[data-theme="light"] .method-tag[data-method="POST"] { color: #b45309; background: rgba(217, 119, 6, .12); }
+html[data-theme="light"] .method-tag[data-method="PUT"] { color: #6d28d9; background: rgba(109, 40, 217, .12); }
+html[data-theme="light"] .method-tag[data-method="PATCH"] { color: #0e7490; background: rgba(14, 116, 144, .12); }
+html[data-theme="light"] .method-tag[data-method="DELETE"] { background: var(--dc-danger-wash); }
 
 /* ===== 吸顶表头的"浮起感"（三个网格共用，故写在全局）=====
    只有滚起来（表格上挂 .head-stuck）时才在表头下沿投一道很轻的影，滚回顶部就没了 ——
@@ -1857,7 +1868,7 @@ html[data-theme="light"] .el-loading-mask {
 }
 .ek-k { font-size: 13px; color: var(--dc-text-dim); }
 .ek-v { font-size: 24px; font-weight: 400; color: var(--dc-text); line-height: 1.15; }
-.ek-v.ok { color: #10b981; }
+.ek-v.ok { color: var(--dc-success); }
 @media (max-width: 640px) { .empty-kpis { grid-template-columns: minmax(0, 1fr); } }
 .empty-hint.empty-hint .empty-kpis { max-width: none; margin: 0; gap: 10px; }
 .empty-hint.empty-hint .ek { padding: 10px 14px; }
@@ -1884,8 +1895,8 @@ html[data-theme="light"] .el-loading-mask {
 .empty-hint.empty-hint .es { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--dc-bg-soft); border: 1px solid var(--dc-border); }
 .empty-hint.empty-hint .es-k { font-size: calc(var(--dc-home-fs, 13px) - 1.5px); color: var(--dc-text-dim); }
 .empty-hint.empty-hint .es-v { font-size: 18px; font-weight: 650; color: var(--dc-text); line-height: 1.15; }
-.empty-hint.empty-hint .es-v.ok { color: #10b981; }
-.empty-hint.empty-hint .es-v.bad { color: #f43f5e; }
+.empty-hint.empty-hint .es-v.ok { color: var(--dc-success); }
+.empty-hint.empty-hint .es-v.bad { color: var(--dc-danger); }
 .empty-hint.empty-hint .ek-v,
 .empty-hint.empty-hint .es-v,
 .empty-hint.empty-hint .empty-dss-count,

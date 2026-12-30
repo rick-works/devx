@@ -118,13 +118,13 @@ html[data-theme="light"] .welcome-brand {
   color: #2563eb;
 }
 html[data-theme="light"] .welcome-hero h1 {
-  background: linear-gradient(92deg, #0f172a 10%, #2563eb 58%, #7c3aed 100%);
+  background: linear-gradient(92deg, #1c2638 10%, #2563eb 58%, #7c3aed 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
 }
 html[data-theme="light"] .welcome-hero p { color: #64748b; }
 html[data-theme="light"] .action-card {
-  background: linear-gradient(160deg, #ffffff, #f6f8fc);
-  border-color: #e2e8f0;
+  background: linear-gradient(160deg, #f8f9fb, #f1f3f6);
+  border-color: var(--dc-border);
   box-shadow: 0 4px 14px rgba(15, 23, 42, .05), 0 1px 2px rgba(15, 23, 42, .04);
 }
 html[data-theme="light"] .action-card:hover {
@@ -138,9 +138,9 @@ html[data-theme="light"] .action-card.api .ac-ic { color: #2563eb; background: r
 html[data-theme="light"] .action-card.capture .ac-ic { color: #059669; background: rgba(5, 150, 105, .1); }
 html[data-theme="light"] .action-card.settings .ac-ic { color: #7c3aed; background: rgba(124, 58, 237, .1); }
 html[data-theme="light"] .action-card.query .ac-ic { color: #d97706; background: rgba(217, 119, 6, .1); }
-html[data-theme="light"] .ac-title { color: #0f172a; }
+html[data-theme="light"] .ac-title { color: #1c2638; }
 html[data-theme="light"] .ac-hint { color: #64748b; }
-html[data-theme="light"] .ac-arrow { color: #94a3b8; }
+html[data-theme="light"] .ac-arrow { color: var(--dc-text-weak); }
 
 @media (max-width: 860px) {
   .welcome-actions, .welcome-actions.cols-2 { grid-template-columns: 1fr; max-width: 440px; margin: 0 auto; }
