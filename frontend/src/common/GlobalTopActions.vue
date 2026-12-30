@@ -26,8 +26,8 @@
     <el-tooltip :content="langTip" placement="bottom">
       <button type="button" class="ga-btn ga-lang-btn" :aria-label="langTip" @click="toggleLocale"><NavIcon :name="langIcon" /></button>
     </el-tooltip>
-    <el-tooltip :content="$t('nav.update')" placement="bottom">
-      <button type="button" class="ga-btn" :aria-label="$t('nav.update')" @click="goMain('update')"><NavIcon name="update" /></button>
+    <el-tooltip :content="dlStatus === 'running' ? $t('update.dlShowProgress') : $t('nav.update')" placement="bottom">
+      <button type="button" class="ga-btn" :class="{ active: updateChecking || dlStatus === 'running' }" :aria-label="$t('nav.update')" @click="openUpdateCenter"><NavIcon name="update" :class="{ 'nav-ic-spin': updateChecking || dlStatus === 'running' }" /></button>
     </el-tooltip>
     <el-tooltip :content="$t('nav.settings')" placement="bottom">
       <button type="button" class="ga-btn" :aria-label="$t('nav.settings')" @click="$emit('settings')"><NavIcon name="settings" /></button>
@@ -42,6 +42,7 @@ import AiMark from './AiMark.vue'
 import NavIcon from './NavIcon.vue'
 import { openExternal } from '../utils/externalLinks'
 import { locale, setLocale, t } from '../utils/i18n'
+import { updateChecking, dlStatus, openUpdateCenter } from '../utils/updateCenter'
 import {
   getThemeSettings, saveThemeSettings, applyTheme, resolveTheme, onResolvedThemeChange
 } from '../utils/theme'

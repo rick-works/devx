@@ -7,6 +7,8 @@
         <component :is="Component" />
       </keep-alive>
     </router-view>
+    <!-- 检查更新全局常驻：任意工作区点顶栏「检查更新」都原地弹窗，不再跳转页面 -->
+    <UpdateCenter />
   </el-config-provider>
 </template>
 
@@ -15,6 +17,7 @@ import { computed } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import en from 'element-plus/es/locale/lang/en'
 import { locale } from './utils/i18n'
+import UpdateCenter from './common/UpdateCenter.vue'
 
 // Element Plus 自带组件的文案（分页器、日期选择器、表格空态、确认框按钮…）
 // 与业务文案是**两套**东西：业务文案走 utils/i18n 的字典，这里必须同步切过去，
