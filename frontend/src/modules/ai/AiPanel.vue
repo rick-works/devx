@@ -16,7 +16,7 @@
         <!-- 空态（未选择连接）时与服务器 AI 面板一致：只留关闭，不显示新对话/记忆/历史 -->
         <template v-if="hasContext">
           <el-tooltip :content="$t('ai.newThread')" placement="bottom">
-            <button class="dc-btn-icon" type="button" :disabled="generating" @click="onHistoryNew">
+            <button class="dc-btn-icon" type="button" :aria-label="$t('ai.newThread')" :disabled="generating" @click="onHistoryNew">
               <el-icon><EditPen /></el-icon>
             </button>
           </el-tooltip>
@@ -27,13 +27,13 @@
             </button>
           </el-tooltip>
           <el-tooltip :content="$t('ai.history')" placement="bottom">
-            <button class="dc-btn-icon" :class="{ active: histOpen }" type="button" @click="toggleHist">
+            <button class="dc-btn-icon" :class="{ active: histOpen }" type="button" :aria-label="$t('ai.history')" @click="toggleHist">
               <el-icon><Clock /></el-icon>
             </button>
           </el-tooltip>
         </template>
         <el-tooltip :content="$t('ai.closePanel')" placement="left">
-          <button class="dc-btn-icon" @click="$emit('close')"><el-icon><Close /></el-icon></button>
+          <button class="dc-btn-icon" type="button" :aria-label="$t('ai.closePanel')" @click="$emit('close')"><el-icon><Close /></el-icon></button>
         </el-tooltip>
       </div>
     </div>

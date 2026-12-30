@@ -7,7 +7,7 @@
       </div>
       <div class="ai-head-right">
         <el-tooltip v-if="host" :content="$t('plat.ai.newChat')" placement="bottom">
-          <button class="dc-btn-icon" type="button" :disabled="working" @click="newSession">
+          <button class="dc-btn-icon" type="button" :aria-label="$t('plat.ai.newChat')" :disabled="working" @click="newSession">
             <el-icon><EditPen /></el-icon>
           </button>
         </el-tooltip>
@@ -17,7 +17,7 @@
           </button>
         </el-tooltip>
         <el-tooltip v-if="host" :content="$t('plat.ai.history')" placement="bottom">
-          <button class="dc-btn-icon" :class="{ active: histOpen }" type="button" @click="histOpen = !histOpen">
+          <button class="dc-btn-icon" :class="{ active: histOpen }" type="button" :aria-label="$t('plat.ai.history')" @click="histOpen = !histOpen">
             <el-icon><Clock /></el-icon>
           </button>
         </el-tooltip>

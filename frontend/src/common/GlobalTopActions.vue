@@ -1,36 +1,36 @@
 <template>
   <span class="ga-right">
     <el-tooltip :content="$t('nav.officialSite')" placement="bottom">
-      <span class="ga-btn" @click="openExternal('https://www.dbmind.top/')"><NavIcon name="home" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('nav.officialSite')" @click="openExternal('https://www.dbmind.top/')"><NavIcon name="home" /></button>
     </el-tooltip>
     <el-tooltip :content="$t('nav.githubSite')" placement="bottom">
-      <span class="ga-btn" @click="openExternal('https://github.com/rick-works/devx')"><NavIcon name="github" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('nav.githubSite')" @click="openExternal('https://github.com/rick-works/devx')"><NavIcon name="github" /></button>
     </el-tooltip>
     <!-- 资料库 / 知识库入口暂时隐藏（与 MainView 的 KNOWLEDGE_ENABLED 同步） -->
     <el-tooltip :content="$t('nav.ai')" placement="bottom">
-      <span class="ga-btn" :class="{ active: aiActive }" @click="$emit('ai')">
+      <button type="button" class="ga-btn" :class="{ active: aiActive }" :aria-label="$t('nav.ai')" @click="$emit('ai')">
         <AiMark :size="'calc(var(--dc-nav-icon, 16px) * 1.03)'" />
-      </span>
+      </button>
     </el-tooltip>
     <el-tooltip :content="$t('sync.bgCenter')" placement="bottom">
-      <span class="ga-btn" @click="goMain('tasks')"><NavIcon name="tasks" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('sync.bgCenter')" @click="goMain('tasks')"><NavIcon name="tasks" /></button>
     </el-tooltip>
     <el-tooltip :content="$t('nav.reloadApp')" placement="bottom">
-      <span class="ga-btn" @click="reloadApp"><NavIcon name="refresh" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('nav.reloadApp')" @click="reloadApp"><NavIcon name="refresh" /></button>
     </el-tooltip>
     <!-- 主题：浅色显示太阳、深色显示月亮（图标即当前外观）；点击按 跟随系统 → 浅色 → 深色 循环 -->
     <el-tooltip :content="themeTip" placement="bottom">
-      <span class="ga-btn ga-theme-btn" :class="{ active: themeMode !== 'system' }" @click="cycleTheme"><NavIcon :name="themeIcon" /></span>
+      <button type="button" class="ga-btn ga-theme-btn" :class="{ active: themeMode !== 'system' }" :aria-label="themeTip" @click="cycleTheme"><NavIcon :name="themeIcon" /></button>
     </el-tooltip>
     <!-- 语言：中文界面显示「中」、英文界面显示「e」，点一下即切换 -->
     <el-tooltip :content="langTip" placement="bottom">
-      <span class="ga-btn ga-lang-btn" @click="toggleLocale"><NavIcon :name="langIcon" /></span>
+      <button type="button" class="ga-btn ga-lang-btn" :aria-label="langTip" @click="toggleLocale"><NavIcon :name="langIcon" /></button>
     </el-tooltip>
     <el-tooltip :content="$t('nav.update')" placement="bottom">
-      <span class="ga-btn" @click="goMain('update')"><NavIcon name="update" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('nav.update')" @click="goMain('update')"><NavIcon name="update" /></button>
     </el-tooltip>
     <el-tooltip :content="$t('nav.settings')" placement="bottom">
-      <span class="ga-btn" @click="$emit('settings')"><NavIcon name="settings" /></span>
+      <button type="button" class="ga-btn" :aria-label="$t('nav.settings')" @click="$emit('settings')"><NavIcon name="settings" /></button>
     </el-tooltip>
   </span>
 </template>
@@ -86,7 +86,7 @@ const toggleLocale = () => setLocale(locale.value === 'en-US' ? 'zh-CN' : 'en-US
 <style scoped>
 .ga-right { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; flex-shrink: 0; padding-left: 14px; }
 .ga-btn {
-  width: 30px; height: 30px; padding: 0; border-radius: 8px;
+  width: 30px; height: 30px; padding: 0; border: none; background: transparent; border-radius: 8px;
   display: inline-flex; align-items: center; justify-content: center;
   cursor: pointer; color: var(--dc-text); transition: all .15s; user-select: none;
 }

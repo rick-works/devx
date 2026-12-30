@@ -8,6 +8,8 @@
       <button
         type="button"
         class="ws-nav-item ws-side-toggle"
+        :aria-label="$t(sideHidden ? expandLabel : collapseLabel)"
+        :title="$t(sideHidden ? expandLabel : collapseLabel)"
         @click="$emit('toggle-side')"
       >
         <el-icon><component :is="sideHidden ? Expand : Fold" /></el-icon>

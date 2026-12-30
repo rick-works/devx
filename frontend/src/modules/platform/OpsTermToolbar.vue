@@ -178,6 +178,7 @@
         type="button"
         class="tb-btn tb-icon tb-toggle"
         :class="{ active: prefs.syncInput, 'is-warn': prefs.syncInput && hosts.length > 1 }"
+        :aria-label="$t('plat.ops.tb.sync')"
         @click="toggleSync"
       >
         <el-icon><Connection /></el-icon>
@@ -185,10 +186,10 @@
     </el-tooltip>
 
     <el-tooltip :content="$t('plat.ops.tb.manage')" placement="top">
-      <button type="button" class="tb-btn tb-icon" @click="openManager()"><el-icon><Setting /></el-icon></button>
+      <button type="button" class="tb-btn tb-icon" :aria-label="$t('plat.ops.tb.manage')" @click="openManager()"><el-icon><Setting /></el-icon></button>
     </el-tooltip>
     <el-tooltip :content="$t('plat.ops.tb.history')" placement="top">
-      <button type="button" class="tb-btn tb-icon" @click="openHistoryDrawer()"><el-icon><Clock /></el-icon></button>
+      <button type="button" class="tb-btn tb-icon" :aria-label="$t('plat.ops.tb.history')" @click="openHistoryDrawer()"><el-icon><Clock /></el-icon></button>
     </el-tooltip>
 
     <!-- 快捷指令管理弹窗 -->

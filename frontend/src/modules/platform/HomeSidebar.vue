@@ -17,12 +17,12 @@
         spellcheck="false"
       />
       <el-tooltip :content="$t('plat.ops.refresh')" placement="bottom">
-        <button class="tree-tool" @click="onRefresh">
+        <button class="tree-tool" type="button" :aria-label="$t('plat.ops.refresh')" @click="onRefresh">
           <el-icon :class="{ 'is-spinning': spinning }"><Refresh /></el-icon>
         </button>
       </el-tooltip>
       <el-tooltip :content="$t('plat.collapseSide')" placement="bottom">
-        <button class="tree-tool" @click="$emit('collapse')">
+        <button class="tree-tool" type="button" :aria-label="$t('plat.collapseSide')" @click="$emit('collapse')">
           <el-icon><Fold /></el-icon>
         </button>
       </el-tooltip>

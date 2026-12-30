@@ -5,7 +5,7 @@
       <span class="hp-count">{{ apiState.history.length }}</span>
       <span class="hp-spacer"></span>
       <el-tooltip :content="$t('apitest.historyClear')" placement="bottom">
-        <button type="button" class="hp-tool hp-clear" :disabled="!apiState.history.length" @click="clearAll">
+        <button type="button" class="hp-tool hp-clear" :aria-label="$t('apitest.historyClear')" :title="$t('apitest.historyClear')" :disabled="!apiState.history.length" @click="clearAll">
           <el-icon><Delete /></el-icon>
         </button>
       </el-tooltip>

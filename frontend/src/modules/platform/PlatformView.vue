@@ -142,7 +142,7 @@
                 </button>
               </div>
               <el-tooltip :content="$t('plat.ops.newHost')" placement="bottom">
-                <button class="host-tab-add" @click="openHostDialog()">
+                <button class="host-tab-add" type="button" :aria-label="$t('plat.ops.newHost')" @click="openHostDialog()">
                   <el-icon><Plus /></el-icon>
                 </button>
               </el-tooltip>
@@ -208,7 +208,7 @@
       >
         <template #close>
           <el-tooltip :content="$t('plat.common.close')" placement="left">
-            <button class="dc-btn-icon" type="button" @click="aiOpen = false"><el-icon><Close /></el-icon></button>
+            <button class="dc-btn-icon" type="button" :aria-label="$t('plat.common.close')" @click="aiOpen = false"><el-icon><Close /></el-icon></button>
           </el-tooltip>
         </template>
       </AiOpsPanel>
@@ -445,7 +445,7 @@ const fitOpsNav = () => {
 }
 const onOpsNavResize = () => {
   if (opsNavFitRaf) return
-  opsNavFitRaf = requestAnimationFrame(() => { opsNavFitRaf = 0; fitOpsNav() })
+  opsNavFitRaf = requestAnimationFrame(() => { opsNavFitRaf = 0; fitOpsNav(); hideSideForNarrowAi() })
 }
 const opsMenuRun = (id) => {
   if (id === 'newHost') { openHostDialog(); return }
@@ -800,11 +800,29 @@ const applyWorkspaceFromRoute = () => {
 }
 // 从数据库页切回来时 query.tab 可能一直为空（只有 path 变了），所以两个都要盯
 watch(() => [route.path, route.query.tab], applyWorkspaceFromRoute)
-// 收起 AI 面板或离开服务器工作区时，还原因拖动 AI 面板而自动收起的左侧主机树
+// 窄屏（<=900px）AI 面板以抽屉浮层显示，若左侧主机树还开着，工作区会被挤到几乎看不见；
+// 打开 AI 时先自动收起左侧栏（关闭 AI 或离开工作区时按 sideAutoHidden 还原）。
+const narrowAiOpen = () => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+const hideSideForNarrowAi = () => {
+  if (active.value !== 'ops' || !aiOpen.value) return
+  if (narrowAiOpen()) {
+    if (!sideHidden.value) {
+      sideHidden.value = true
+      sideAutoHidden.value = true
+    }
+  } else if (sideAutoHidden.value) {
+    // 窗口又拉宽回去：还原因窄屏自动收起的左侧栏
+    sideHidden.value = false
+    sideAutoHidden.value = false
+  }
+}
+// 收起 AI 面板或离开服务器工作区时，还原因拖动 AI 面板或窄屏自动收起的左侧主机树
 watch([active, aiOpen], ([a, open]) => {
   if ((a !== 'ops' || !open) && sideAutoHidden.value) {
     sideHidden.value = false
     sideAutoHidden.value = false
+  } else if (a === 'ops' && open) {
+    hideSideForNarrowAi()
   }
 })
 
@@ -835,7 +853,10 @@ onMounted(async () => {
   loadHome()
   loadGroupSettings()
   await loadHosts(true)
-  if (active.value === 'ops') ensureActiveHost()
+  if (active.value === 'ops') {
+    ensureActiveHost()
+    hideSideForNarrowAi()
+  }
   if (initialTab === 'settings' && route.path === '/platform') router.replace({ path: '/platform' }).catch(() => {})
 })
 onBeforeUnmount(() => {
@@ -939,7 +960,12 @@ onBeforeUnmount(() => {
   .plat-ai-col { width: min(var(--ai-w, 420px), 46vw); }
 }
 @media (max-width: 900px) {
-  .plat-ai-col { position: fixed; right: 0; top: 40px; bottom: 0; width: 360px; z-index: 40; box-shadow: -8px 0 28px rgba(0, 0, 0, .28); }
+  /* 窄屏让出顶栏空间：快捷动作组挤不下时会被截成半截，直接收掉（右侧图标组与工作区入口保持完整） */
+  .plat-top .top-menu-sep,
+  .plat-top .top-menu-title,
+  .plat-top .top-menu-group { display: none; }
+  .plat-top { padding: 0 8px 0 6px; }
+  .plat-ai-col { position: fixed; right: 0; top: 40px; bottom: 0; width: min(360px, 100vw); z-index: 40; box-shadow: -8px 0 28px rgba(0, 0, 0, .28); }
   .ai-resizer { display: none; }
 }
 </style>

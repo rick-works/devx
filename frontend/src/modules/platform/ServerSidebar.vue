@@ -10,16 +10,16 @@
         spellcheck="false"
       />
       <el-tooltip :content="$t('plat.tree.newFolder')" placement="bottom">
-        <button class="tree-tool" @click="createGroup('')"><el-icon><FolderAdd /></el-icon></button>
+        <button class="tree-tool" type="button" :aria-label="$t('plat.tree.newFolder')" @click="createGroup('')"><el-icon><FolderAdd /></el-icon></button>
       </el-tooltip>
       <el-tooltip :content="$t('plat.ops.newHost')" placement="bottom">
-        <button class="tree-tool" @click="emit('new-host', '')"><el-icon><Plus /></el-icon></button>
+        <button class="tree-tool" type="button" :aria-label="$t('plat.ops.newHost')" @click="emit('new-host', '')"><el-icon><Plus /></el-icon></button>
       </el-tooltip>
       <el-tooltip :content="$t('plat.ops.refresh')" placement="bottom">
-        <button class="tree-tool" @click="emit('refresh')"><el-icon><Refresh /></el-icon></button>
+        <button class="tree-tool" type="button" :aria-label="$t('plat.ops.refresh')" @click="emit('refresh')"><el-icon><Refresh /></el-icon></button>
       </el-tooltip>
       <el-tooltip :content="$t('plat.collapseSide')" placement="bottom">
-        <button class="tree-tool" @click="emit('collapse')"><el-icon><Fold /></el-icon></button>
+        <button class="tree-tool" type="button" :aria-label="$t('plat.collapseSide')" @click="emit('collapse')"><el-icon><Fold /></el-icon></button>
       </el-tooltip>
     </div>
 

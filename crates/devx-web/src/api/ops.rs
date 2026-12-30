@@ -760,7 +760,7 @@ async fn serve_pty(
     if fresh {
         devx_core::ops::forget_pty_sessions(&id);
     }
-    let attached = blocking({
+    let attached = match blocking({
         let engine = Arc::clone(&engine);
         let id = id.clone();
         move || {
@@ -773,7 +773,19 @@ async fn serve_pty(
         }
     })
     .await
-    .map_err(|e| format!("{:?}", e))?;
+    {
+        Ok(attached) => attached,
+        Err(err) => {
+            // 建连失败时把原因通过文本帧写给终端（前端会以红色显示），再正常关闭，
+            // 否则用户只能看到一句「Connection closed / 已断开」，不知道是超时还是认证失败。
+            let mut socket = socket;
+            let _ = socket
+                .send(Message::Text(format!("终端连接失败：{}", err.message).into()))
+                .await;
+            let _ = socket.send(Message::Close(None)).await;
+            return Ok(());
+        }
+    };
 
     let devx_core::ops::PtyAttached {
         input_tx,

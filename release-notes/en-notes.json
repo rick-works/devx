@@ -1,5 +1,10 @@
 {
   "_readme": "应用「关于」页的英文要点，与 release-notes/<版本>.md 里的中文逐条对应（条数应一致）。由 scripts/release/sync-release-notes.mjs 同步进 en-US.js；新增版本时在这里补一段即可。",
+  "v3.2.6": [
+    "Server terminal improvements: the terminal scrollbar is hidden by default; failed connections now show the exact reason (timeout, auth failure, etc.) right in the terminal; the Ports tab can terminate or force-kill the process listening on a port.",
+    "Narrow-window layout: the sidebar and quick actions collapse automatically, and the AI assistant opens as an overlay drawer so nothing is clipped or squeezed.",
+    "Accessibility: icon-only buttons now have proper accessible labels for keyboard and screen-reader use."
+  ],
   "v3.2.5": [
     "The server terminal now keeps its state when you switch to another tab and come back: output, scrollback and the remote shell session stay intact instead of reconnecting from scratch.",
     "The Ports tab now has a Kill button on each row: terminate the process listening on a port after a confirmation and refresh the list automatically; Windows hosts now also show the process PID."

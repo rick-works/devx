@@ -722,13 +722,23 @@
                   <el-button
                     size="small"
                     text
-                    type="danger"
-                    :disabled="!portPid(p) || !!portBusy"
-                    :loading="!!portPid(p) && portBusy === portPid(p)"
-                    :title="portPid(p) ? '' : $t('plat.ops.ports.killNoPid')"
-                    @click="killPort(p)"
+                    :disabled="portPid(p) <= 1 || !!portBusy"
+                    :loading="!!portPid(p) && portBusy === portPid(p) + ':TERM'"
+                    :title="portPid(p) <= 1 ? $t('plat.ops.ports.killNoPid') : ''"
+                    @click="killPort(p, 'TERM')"
                   >
                     {{ $t('plat.ops.ports.kill') }}
+                  </el-button>
+                  <el-button
+                    size="small"
+                    text
+                    type="danger"
+                    :disabled="portPid(p) <= 1 || !!portBusy"
+                    :loading="!!portPid(p) && portBusy === portPid(p) + ':KILL'"
+                    :title="portPid(p) <= 1 ? $t('plat.ops.ports.killNoPid') : ''"
+                    @click="killPort(p, 'KILL')"
+                  >
+                    {{ $t('plat.ops.ports.forceKill') }}
                   </el-button>
                 </td>
               </tr>
@@ -1950,7 +1960,7 @@ const loadingPorts = ref(false)
 const portsError = ref('')
 const portFilter = ref('')
 const portProto = ref('all')
-const portBusy = ref(0)
+const portBusy = ref('')
 // 进程列形如「java (2876743)」：从末尾括号里取出 PID，用于结束占用该端口的进程
 const portPid = (p) => {
   const s = String(p?.process || '')
@@ -1992,23 +2002,28 @@ const loadPorts = async (silent = false) => {
   }
 }
 
-const killPort = async (p) => {
+const killPort = async (p, signal = 'TERM') => {
   const pid = portPid(p)
-  if (!pid || portBusy.value) return
+  if (pid <= 1 || portBusy.value) return
+  const force = signal === 'KILL'
   try {
     await ElMessageBox.confirm(
-      t('plat.ops.ports.killConfirm', { pid: String(pid), process: p.process || '', local: p.local || '' }),
+      t(force ? 'plat.ops.ports.forceKillConfirm' : 'plat.ops.ports.killConfirm', {
+        pid: String(pid),
+        process: p.process || '',
+        local: p.local || ''
+      }),
       t('plat.ops.ports.killTitle'),
       {
         type: 'warning',
-        confirmButtonText: t('plat.ops.ports.kill'),
+        confirmButtonText: t(force ? 'plat.ops.ports.forceKill' : 'plat.ops.ports.kill'),
         cancelButtonText: t('plat.common.cancel')
       }
     )
   } catch { return }
-  portBusy.value = pid
+  portBusy.value = `${pid}:${signal}`
   try {
-    const res = await killOpsProcess(props.host.id, { pid, signal: 'TERM' })
+    const res = await killOpsProcess(props.host.id, { pid, signal })
     if (res?.ok) ElMessage.success(res.message || t('plat.ops.ports.killOk'))
     else ElMessage.error(res?.message || t('plat.ops.ports.error'))
     await loadPorts()
@@ -2016,7 +2031,7 @@ const killPort = async (p) => {
     ElMessage.error(errMsg(e))
     await loadPorts()
   } finally {
-    portBusy.value = 0
+    portBusy.value = ''
   }
 }
 
@@ -2743,8 +2758,10 @@ const startPty = (fresh = false) => {
   }
   ws.onmessage = (ev) => {
     if (ptyWs !== ws) return
-    if (typeof ev.data === 'string') t0.write(ev.data)
-    else if (ev.data instanceof ArrayBuffer) t0.write(new Uint8Array(ev.data))
+    if (typeof ev.data === 'string') {
+      // 远端 PTY 输出走二进制帧；文本帧只用于服务端下发起始失败原因
+      t0.write('\r\n\x1b[31m' + ev.data + '\x1b[0m\r\n')
+    } else if (ev.data instanceof ArrayBuffer) t0.write(new Uint8Array(ev.data))
   }
   ws.onclose = () => {
     if (ptyWs !== ws) return
@@ -2911,7 +2928,7 @@ const resetForHost = () => {
   portsError.value = ''
   portFilter.value = ''
   portProto.value = 'all'
-  portBusy.value = 0
+  portBusy.value = ''
   logText.value = ''
   logsError.value = ''
   logFilter.value = ''
@@ -3205,6 +3222,10 @@ html[lang="en-US"] .svc-table th:nth-child(4) { width: 250px; }
 .pane-note { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dc-text-dim); flex-shrink: 0; }
 .xterm-host { flex: 1; min-height: 0; overflow: hidden; border-radius: 10px; background: #0e1117; border: 1px solid var(--dc-border-soft); padding: 8px 10px; }
 .xterm-host :deep(.xterm) { height: 100%; }
+/* xterm v6 用自绘的 .xterm-scrollable-element > .scrollbar 滚动条，旧规则只藏在 .xterm-viewport 上；
+   默认隐藏以保持界面干净，仅开启「显示滚动条」偏好时显示 */
+.xterm-host :deep(.xterm-scrollable-element > .scrollbar) { display: none !important; }
+.xterm-host.with-scrollbar :deep(.xterm-scrollable-element > .scrollbar) { display: block !important; }
 .xterm-host :deep(.xterm-viewport) { scrollbar-width: none; -ms-overflow-style: none; }
 .xterm-host :deep(.xterm-viewport::-webkit-scrollbar) { display: none; }
 .xterm-host.with-scrollbar :deep(.xterm-viewport) { scrollbar-width: thin; -ms-overflow-style: auto; scrollbar-color: rgba(148, 163, 184, .5) transparent; }

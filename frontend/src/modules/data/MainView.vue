@@ -159,10 +159,10 @@
                所以按钮回到"纯图标 + 悬停提示"（标题写在 el-tooltip 里），把宽度让给搜索。 -->
           <div class="tree-tools">
             <el-input v-model="filterText" clearable :prefix-icon="Search" class="tree-search" />
-            <el-tooltip :content="$t('tree.newFolder')" placement="bottom"><button class="tree-tool" @click="treeCtxNewFolder('')"><el-icon><FolderAdd /></el-icon></button></el-tooltip>
-            <el-tooltip :content="$t('tree.newConnection')" placement="bottom"><button class="tree-tool" @click="openNewConn('')"><el-icon><Plus /></el-icon></button></el-tooltip>
-            <el-tooltip :content="$t('tree.refresh')" placement="bottom"><button class="tree-tool" @click="refreshTree"><NavIcon name="refresh" size="1em" /></button></el-tooltip>
-            <el-tooltip :content="$t('plat.collapseSide')" placement="bottom"><button class="tree-tool" @click="collapseSidebar"><el-icon><Fold /></el-icon></button></el-tooltip>
+            <el-tooltip :content="$t('tree.newFolder')" placement="bottom"><button class="tree-tool" type="button" :aria-label="$t('tree.newFolder')" @click="treeCtxNewFolder('')"><el-icon><FolderAdd /></el-icon></button></el-tooltip>
+            <el-tooltip :content="$t('tree.newConnection')" placement="bottom"><button class="tree-tool" type="button" :aria-label="$t('tree.newConnection')" @click="openNewConn('')"><el-icon><Plus /></el-icon></button></el-tooltip>
+            <el-tooltip :content="$t('tree.refresh')" placement="bottom"><button class="tree-tool" type="button" :aria-label="$t('tree.refresh')" @click="refreshTree"><NavIcon name="refresh" size="1em" /></button></el-tooltip>
+            <el-tooltip :content="$t('plat.collapseSide')" placement="bottom"><button class="tree-tool" type="button" :aria-label="$t('plat.collapseSide')" @click="collapseSidebar"><el-icon><Fold /></el-icon></button></el-tooltip>
           </div>
           <!-- 多选浮条：Ctrl / ⌘ 点选节点后出现，汇总这一批能做的动作。
                只做「打开 / 导出 / 删除连接」三件；删除**只认连接**（表 / 库的删除是 DDL，
