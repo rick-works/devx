@@ -3251,6 +3251,7 @@ watch(() => [props.conn?.id, props.database, props.table], () => {
      页签改为绝对定位，覆盖在表格首行（那一行 35px 的空行）之上 ——
      于是它看起来就是表格的第一行，而不是表格上面另起的一行。 */
   height: 0;
+  width: 100%;
   margin: 0;
   padding: 0;
   border-bottom: none;
@@ -3261,8 +3262,14 @@ watch(() => [props.conn?.id, props.database, props.table], () => {
 }
 /* 页签**自己**坐在一个圆角框里，只占左边 —— 不是铺满整行。
    （之前把它当成通栏色带，就成了"另起一块"。） */
-/* 让绝对定位的页签以"卡片"为基准：nav-wrap 也不参与定位 */
-.table-tabs :deep(.el-tabs__nav-wrap) { height: 0; position: static; }
+/* 让绝对定位的页签以"卡片"为基准：nav-wrap 也不参与定位。
+   **width 必须是 100%**：header 是 flex 容器，nav 一旦绝对定位就脱离文档流，
+   nav-scroll 的内容宽度变 0 → nav-wrap 被挤成 0 宽；Element 据此判断「页签溢出」，
+   切页签/聚焦时给 nav 挂 translateX(-offset) 把它整体左移 —— 表现就是
+   「搜索字段后页签只剩「索引 (0)」、样式全乱」。撑满宽度后 Element 认为放得下，
+   既不出现左右箭头，也不会再平移。 */
+.table-tabs :deep(.el-tabs__nav-wrap) { height: 0; width: 100%; position: static; }
+.table-tabs :deep(.el-tabs__nav-scroll) { width: 100%; }
 .table-tabs :deep(.el-tabs__nav) {
   /* 页签住进表格第一行：绝对定位到卡片顶部（= 表格首行），高 35px 与那一行一致，
      align-items: center 让三段文字在行内垂直居中。 */
@@ -3276,7 +3283,11 @@ watch(() => [props.conn?.id, props.database, props.table], () => {
   border: none;
   padding: 0;
   z-index: 5;
+  /* 兜底：即使 Element 仍算出偏移量，也绝不平移页签 */
+  transform: none !important;
 }
+.table-tabs :deep(.el-tabs__nav-prev),
+.table-tabs :deep(.el-tabs__nav-next) { display: none; }
 .table-tabs :deep(.el-tabs__nav-wrap::after) { display: none; }  /* 去掉 Element 自带的下划双层线 */
 /* 参考里的激活页签是**主色文字**（不带下划线），所以把这条指示条藏掉 */
 .table-tabs :deep(.el-tabs__active-bar) { display: none; }

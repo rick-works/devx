@@ -1301,15 +1301,22 @@ emit('sql', genSql())
 .table-tabs :deep(.el-tabs__header) {
   /* 页签要"住进表格的第一行"：把 Element 的表头压成 0 高（不占位），
      页签改为绝对定位，覆盖在表格首行（35px 空行）之上 */
-  height: 0; margin: 0; padding: 0; border-bottom: none;
+  height: 0; width: 100%; margin: 0; padding: 0; border-bottom: none;
   background: transparent; position: static;
 }
-.table-tabs :deep(.el-tabs__nav-wrap) { height: 0; position: static; }
+/* width 100% 不可省：nav 绝对定位后 nav-scroll 内容宽为 0，nav-wrap 会被 flex
+   挤成 0 宽，Element 误判页签溢出并在切页签时 translateX 左移页签（编辑表结构
+   与新建表都会出现“页签只剩索引(0)、样式乱了”）。撑满后判定放得下、不平移。 */
+.table-tabs :deep(.el-tabs__nav-wrap) { height: 0; width: 100%; position: static; }
+.table-tabs :deep(.el-tabs__nav-scroll) { width: 100%; }
 .table-tabs :deep(.el-tabs__nav) {
   position: absolute; top: 0; left: 12px; height: 35px;
   display: flex; align-items: center;
   background: transparent; border: none; padding: 0; z-index: 5;
+  transform: none !important;
 }
+.table-tabs :deep(.el-tabs__nav-prev),
+.table-tabs :deep(.el-tabs__nav-next) { display: none; }
 .table-tabs :deep(.el-tabs__nav-wrap::after) { display: none; }  /* 去掉自带的下划双层线 */
 .table-tabs :deep(.el-tabs__active-bar) { display: none; }       /* 激活项用主色文字，不要指示条 */
 .table-tabs :deep(.el-tabs__item) {
