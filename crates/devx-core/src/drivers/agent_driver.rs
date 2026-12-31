@@ -97,6 +97,38 @@ fn is_session_gone(message: &str) -> bool {
     message.contains("会话不存在")
 }
 
+/// 数据库侧报「连接数已达上限」时，最多关几条空闲会话再重试建连。
+///
+/// 3 条足够应付「刚好有并发在抢最后几个槽位」；再多就说明问题不在我们这边
+/// （数据库被别的客户端占满），早点把原报错交给用户更有用。
+const CONNECTION_LIMIT_RELIEF_ROUNDS: usize = 3;
+
+/// 建连失败是不是**数据库连接数已达上限**（而不是网络/认证/驱动问题）。
+///
+/// 只认能明确指向「连接数上限」的片段，各家文案：
+/// - Doris / StarRocks：`Reach limit of connections`（真机截图原文）
+/// - MySQL / MariaDB：`Too many connections`、`max_connections`、`max_user_connections`
+/// - PostgreSQL：`too many clients already`、`remaining connection slots`
+/// - ClickHouse：`Too many simultaneous connections`
+/// - Oracle：`ORA-00018` / `ORA-00020`
+pub(crate) fn is_connection_limit_error(message: &str) -> bool {
+    let lowered = message.to_ascii_lowercase();
+    const NEEDLES: &[&str] = &[
+        "reach limit of connections",
+        "too many connections",
+        "too many clients",
+        "too many simultaneous connections",
+        "max_connections",
+        "max_user_connections",
+        "connection limit",
+        "limit of connections",
+        "remaining connection slots",
+        "maximum number of sessions",
+        "maximum number of processes",
+    ];
+    NEEDLES.iter().any(|needle| lowered.contains(needle))
+}
+
 /// 一次调用的泳道参数。
 ///
 /// 收成一个结构是为了**别让参数一路加到签名读不懂**（也过不了 clippy 的 7 参数线）：
@@ -168,6 +200,27 @@ impl AgentDriver {
             .unpin_matching(|lane| lane.split('|').nth(1) == Some(name));
         self.pool
             .close_idle_where(|lane| lane.split('|').nth(1) == Some(name))
+    }
+
+    /// 数据库报连接数上限时，关掉一条指向**同一服务器**（host+port）的空闲会话腾位置。
+    ///
+    /// 影子连接（跨库浏览）在池里各有会话，它们的泳道第二段是影子名（`base ▸ internal.db`），
+    /// 但第三、四段始终是主连接的 host 与端口 —— 按这两段过滤，才能把同一台 Doris
+    /// 上的几十条影子会话都算进来（它们算在同一台库的连接上限里）。
+    fn release_idle_for_server(&self, config: &ConnectionConfig) -> bool {
+        let host = config.host.as_deref().unwrap_or("-").to_string();
+        let port = config
+            .resolved_port()
+            .map(|p| p.to_string())
+            .unwrap_or_else(|| "-".to_string());
+        self.pool
+            .close_one_idle_for_relief(move |lane| {
+                let mut segments = lane.split('|');
+                let _kind = segments.next();
+                let _name = segments.next();
+                segments.next() == Some(host.as_str()) && segments.next() == Some(port.as_str())
+            })
+            .is_some()
     }
 
     /// 标记 / 解除「事务中的批量会话」保护：见 [`Driver::hold_tx_lane`]。
@@ -492,21 +545,50 @@ impl AgentDriver {
         // 链路抖一下（TAP/加速器链路会丢满 MSS 的包，重传退避 ~19 秒）就容易越过 25 秒 ——
         // 报错**原样透传**（用户口径：不要我们自造的说明与追加信息）。
         // 建连耗时只进 tracing，排查「慢还是断」时去文件日志里看。
+        //
+        // 数据库侧报「连接数已达上限」（Doris `Reach limit of connections`、
+        // MySQL `Too many connections`…）时，先关掉一条指向**同一服务器**的空闲会话
+        // 再重试：本机可能开着很多跨库的影子会话 / 编辑器页签会话，把它们晾在那里
+        // 会把数据库的连接上限占死，导致截断表、清空表这类要新会话的操作连不上。
         let started = std::time::Instant::now();
-        let result = self
-            .host
-            .call(None, "connect", params, Some(Duration::from_secs(60)))
-            .map_err(|err| {
-                tracing::warn!(
-                    target: "devx::agent",
-                    elapsed_ms = started.elapsed().as_millis() as u64,
-                    code = %err.code,
-                    "建连失败"
-                );
-                let mut out = DevXError::new(err.code, err.message.clone());
-                out.detail = err.detail;
-                out
-            })?;
+        let mut relief_rounds = 0usize;
+        let result = loop {
+            match self
+                .host
+                .call(None, "connect", params.clone(), Some(Duration::from_secs(60)))
+            {
+                Ok(value) => break Ok(value),
+                Err(err)
+                    if relief_rounds < CONNECTION_LIMIT_RELIEF_ROUNDS
+                        && is_connection_limit_error(&err.message) =>
+                {
+                    if !self.release_idle_for_server(config) {
+                        break Err(err);
+                    }
+                    relief_rounds += 1;
+                    tracing::warn!(
+                        target: "devx::agent",
+                        host = %config.host.as_deref().unwrap_or("-"),
+                        port = config.resolved_port().unwrap_or(0),
+                        attempt = relief_rounds,
+                        error = %err.message,
+                        "数据库连接数已达上限，释放一条空闲会话后重试建连"
+                    );
+                }
+                Err(err) => break Err(err),
+            }
+        };
+        let result = result.map_err(|err| {
+            tracing::warn!(
+                target: "devx::agent",
+                elapsed_ms = started.elapsed().as_millis() as u64,
+                code = %err.code,
+                "建连失败"
+            );
+            let mut out = DevXError::new(err.code, err.message.clone());
+            out.detail = err.detail;
+            out
+        })?;
         let version = result
             .get("serverVersion")
             .and_then(|v| v.as_str())

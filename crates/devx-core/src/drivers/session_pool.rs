@@ -614,6 +614,77 @@ impl SessionPool {
         closed
     }
 
+    /// **数据库侧拒绝建连（连接数已达上限）时**：在匹配泳道里关掉**一条空闲会话**，
+    /// 给新连接腾出位置。返回被关掉的会话 id（没有可关的返回 `None`）。
+    ///
+    /// 与配额回收 / 空闲清扫 / 显式断开都不同，取舍只说一次：
+    /// - **交互页签（`Pin::Interactive`）的空闲会话可以关**：它没有未提交状态，
+    ///   下次用到会透明重连。不关的话，用户开着的那批页签会把数据库的连接上限占死，
+    ///   之后的写操作/新页签永远连不上（真机：Doris 报 `Reach limit of connections`）。
+    /// - **事务泳道（`Pin::Transaction`）绝不碰**：关掉会回滚未提交修改。
+    /// - 同档里挑**最久未用**的；非常驻泳道优先于交互页签。
+    /// - 只关一条：数据库拒绝的就是「多出来的这一条」，放一条就够；
+    ///   还不够时调用方会再来一轮。
+    pub fn close_one_idle_for_relief(&self, pred: impl Fn(&str) -> bool) -> Option<String> {
+        let removed = {
+            let mut guard = self.lock();
+            let state = &mut *guard;
+            let mut best: Option<(bool, Instant, String, usize)> = None;
+            for (lane, slots) in state.lanes.iter() {
+                if !pred(lane) {
+                    continue;
+                }
+                let pin = state.pinned.get(lane);
+                if pin == Some(&Pin::Transaction) {
+                    continue;
+                }
+                let pinned = pin.is_some();
+                for (index, slot) in slots.iter().enumerate() {
+                    let Some(current) = slot else { continue };
+                    if current.busy {
+                        continue;
+                    }
+                    let better = match &best {
+                        None => true,
+                        Some((best_pinned, best_when, _, _)) => {
+                            (pinned, current.last_used) < (*best_pinned, *best_when)
+                        }
+                    };
+                    if better {
+                        best = Some((pinned, current.last_used, lane.clone(), index));
+                    }
+                }
+            }
+            let (_, _, lane, index) = best?;
+            let slots = state.lanes.get_mut(&lane)?;
+            let slot = slots.get_mut(index)?.as_mut()?;
+            if slot.busy {
+                return None;
+            }
+            *slots.get_mut(index).unwrap() = None;
+            // 泳道已经一条都不剩时顺手摘掉它的交互 pin：别留下「没有会话的常驻标记」
+            // （事务 pin 不会走到这里，上面已经跳过）
+            if slots.iter().all(|slot| slot.is_none())
+                && state.pinned.get(&lane) == Some(&Pin::Interactive)
+            {
+                state.pinned.remove(&lane);
+            }
+            let sid = session_id(&lane, index);
+            Some((lane, sid))
+        };
+        let (lane, session_id) = removed?;
+        (self.closer)(&session_id);
+        self.budget.release_one();
+        tracing::debug!(
+            target: "devx::agent",
+            lane = %lane,
+            session = %session_id,
+            live = self.budget.live(),
+            "数据库连接数已满，关闭空闲会话腾出位置"
+        );
+        Some(session_id)
+    }
+
     /// 最近 `within` 内用过、当前**空闲**、且**不是事务**的会话（交互页签也算）。
     ///
     /// 后台保活专用（见 `agent_driver::spawn_keepalive`）。只挑三类里能挑的，理由：
@@ -1530,6 +1601,77 @@ mod tests {
         );
         assert_eq!(budget.live(), 1, "忙的那条还在");
         drop(busy);
+    }
+
+    /// 数据库连接数打满时「关一条空闲会话腾位置」：
+    /// 非常驻优先于交互页签；交互页签（可透明重连）也能关；**事务泳道绝不碰**；
+    /// 只匹配指定服务器（别的库/别的地址不受影响）。
+    #[test]
+    fn 连接数满时只关同服务器的一条空闲会话() {
+        let (closed, closer) = recorder();
+        let budget = Arc::new(SessionBudget::new(0));
+        let pool = SessionPool::new(budget.clone(), closer);
+
+        let dns = "mysql|a|10.0.0.1|9030|db|-|true";
+        let tx = "mysql|a|10.0.0.1|9030|db|-|false";
+        let tab = "mysql|a|10.0.0.1|9030|db|-|false|s=ui:tab-1";
+        let other = "mysql|b|10.0.0.2|3306|db|-|true";
+
+        // 事务泳道：空闲但带未提交事务，任何情况下都不能关
+        let g = pool.acquire(tx, 1, Duration::from_secs(1)).unwrap();
+        drop(g);
+        pool.pin_lane(tx, Pin::Transaction);
+
+        // 交互页签：空闲、可关
+        let g = pool.acquire(tab, 1, Duration::from_secs(1)).unwrap();
+        let tab_id = g.session_id().to_string();
+        drop(g);
+        pool.pin_lane(tab, Pin::Interactive);
+
+        // 非交互空闲（元数据/写泳道）：优先关它
+        let g = pool.acquire(dns, 1, Duration::from_secs(1)).unwrap();
+        let dns_id = g.session_id().to_string();
+        drop(g);
+
+        // 另一台服务器：不能误伤
+        let g = pool.acquire(other, 1, Duration::from_secs(1)).unwrap();
+        let other_id = g.session_id().to_string();
+        drop(g);
+
+        assert_eq!(budget.live(), 4);
+        let pred = |lane: &str| {
+            let mut it = lane.split('|');
+            let _ = it.next();
+            let _ = it.next();
+            it.next() == Some("10.0.0.1") && it.next() == Some("9030")
+        };
+
+        assert_eq!(
+            pool.close_one_idle_for_relief(pred).as_deref(),
+            Some(dns_id.as_str()),
+            "先关非常驻的那条"
+        );
+        assert_eq!(budget.live(), 3);
+        assert_eq!(
+            pool.close_one_idle_for_relief(pred).as_deref(),
+            Some(tab_id.as_str()),
+            "交互页签也能关（下次调用会透明重连）"
+        );
+        assert_eq!(budget.live(), 2);
+        assert_eq!(
+            pool.close_one_idle_for_relief(pred),
+            None,
+            "只剩事务泳道 ⇒ 不能关"
+        );
+        assert_eq!(
+            closed.lock().unwrap_or_else(|e| e.into_inner()).as_slice(),
+            [dns_id.as_str(), tab_id.as_str()]
+        );
+        assert!(!closed
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&other_id));
+        assert_eq!(budget.live(), 2, "事务泳道与另一台服务器的会话仍在");
     }
 
     /// 时长为 0 = **不按空闲回收**（默认行为，别把老行为悄悄改掉）。

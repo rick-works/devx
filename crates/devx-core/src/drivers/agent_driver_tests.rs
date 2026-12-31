@@ -422,3 +422,40 @@ fn 会话键区分只读与可写() {
     let write = mongo.session_key(&config, false);
     assert_ne!(read, write, "只读会话与可写会话不能共用一个键");
 }
+
+/// 数据库「连接数已达上限」的报错要能认出来（各家的文案都覆盖），
+/// 且不能把普通的建连失败当成上限 —— 误判会去关别人的空闲会话。
+#[test]
+fn 数据库连接数上限错误按各家文案识别() {
+    // 真机截图原文（Doris）
+    assert!(is_connection_limit_error(
+        "连接失败：java.sql.SQLException: Reach limit of connections, current connection num: 100, the limit of connections is 100"
+    ));
+    assert!(is_connection_limit_error(
+        "连接失败：Reach limit of connections"
+    ));
+    // MySQL / MariaDB / PostgreSQL / ClickHouse / Oracle
+    assert!(is_connection_limit_error(
+        "连接失败：java.sql.SQLSyntaxErrorException: Too many connections"
+    ));
+    assert!(is_connection_limit_error(
+        "连接失败：FATAL: sorry, too many clients already"
+    ));
+    assert!(is_connection_limit_error(
+        "连接失败：FATAL: remaining connection slots are reserved for non-replication superuser connections"
+    ));
+    assert!(is_connection_limit_error(
+        "连接失败：DB::Exception: Too many simultaneous connections"
+    ));
+    assert!(is_connection_limit_error(
+        "连接失败：ORA-00018: maximum number of sessions exceeded"
+    ));
+    // 普通失败不能被当成连接数上限
+    assert!(!is_connection_limit_error(
+        "连接失败：Communications link failure → SocketTimeoutException: Connect timed out"
+    ));
+    assert!(!is_connection_limit_error(
+        "连接失败：Access denied for user 'root'@'10.0.0.1'"
+    ));
+    assert!(!is_connection_limit_error("连接失败：Connection refused"));
+}
