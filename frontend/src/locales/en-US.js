@@ -256,6 +256,7 @@ export default {
   'mv.noDatabases': 'Could not connect or list databases: no database was returned',
   'mv.itemsUnit': '{n} item(s)',
   'mv.refreshFailed': 'Refresh failed: {detail}',
+  'mv.refreshListInvalid': 'Unexpected list response format',
   'mv.aiOpened': 'Opened the AI assistant — ask it to analyse something',
   'mv.aiOpenedFor': 'Opened the AI assistant — ask it to analyse {table}',
   'mv.searchInTree': 'Search the object tree on the left: {keyword}',

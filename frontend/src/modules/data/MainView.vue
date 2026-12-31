@@ -7295,20 +7295,25 @@ const refreshCatNode = async (db, cat, connId) => {
     // 而且 15 分钟 TTL 内反复展开都一样。后端在 DDL 后已经作废了自己的缓存，
     // 前端这份是独立的一份，必须在这里一起丢。
     if (catKey) removeSchemaCache(catKey)
-    // 先拉取该分类的原始数据；节点映射统一走 buildCatChildren，与树首次构建保持字段一致
+    // 先拉取该分类的原始数据；节点映射统一走 buildCatChildren，与树首次构建保持字段一致。
+    // ⚠️ 这里**绝不能**把请求失败 catch 成空数组：空清单会走后面的「清掉旧子节点」路径，
+    // 而树搜索过滤还开着时，分类下没有子节点 ⇒ 祖先节点全被判为「无匹配」而隐藏 ⇒
+    // 用户看到的就是左侧树整棵消失（实测：截断表后 /tables 偶发 500，树直接空白）。
+    // 失败一律抛给外层 catch：保留树上原有节点，只提示刷新失败。
     let items = []
-    if (cat === 'tables' || cat === 'views') items = await listTables(cid, db).catch(() => [])
+    if (cat === 'tables' || cat === 'views') items = await listTables(cid, db)
     // 过程与函数同源：这里取**整份**例程清单，按分类筛选交给下面的 buildCatChildren
     // （它按 routineType 分，两处保持同一判据，不必在这里再写一遍）
-    else if (cat === 'procs' || cat === 'functions') items = await listProcedures(cid, db).catch(() => [])
-    else if (cat === 'triggers') items = await listTriggers(cid, db).catch(() => [])
-    else if (cat === 'events') items = await listEvents(cid, db).catch(() => [])
-    else if (cat === 'users') items = await listUsers(cid, db).catch(() => [])
+    else if (cat === 'procs' || cat === 'functions') items = await listProcedures(cid, db)
+    else if (cat === 'triggers') items = await listTriggers(cid, db)
+    else if (cat === 'events') items = await listEvents(cid, db)
+    else if (cat === 'users') items = await listUsers(cid, db)
     else if (cat === 'scripts') items = getDbScripts(cid, db)
     else return
+    if (!Array.isArray(items)) throw new Error(t('mv.refreshListInvalid'))
     // 原始清单按分类收敛：表与视图同源（`/tables` 一次返回两类）、过程与函数同源，
     // 不收敛的话「视图」的计数会等于「表+视图」，列表也会混进另一类
-    let mine = Array.isArray(items) ? items : []
+    let mine = items
     if (cat === 'tables' || cat === 'views') {
       const want = cat === 'tables' ? 'TABLE' : 'VIEW'
       mine = mine.filter(t => (t.type || 'TABLE') === want)
@@ -7350,6 +7355,8 @@ const refreshCatNode = async (db, cat, connId) => {
     return true
   } catch (e) {
     console.error('刷新分类节点失败:', e)
+    // 保留原节点（不清树）的同时告诉用户这次刷新没成功，别让旧清单看起来像「刷新过的新清单」
+    ElMessage.warning(t('mv.refreshFailed', { detail: errMsg(e) }))
     return false
   }
 }

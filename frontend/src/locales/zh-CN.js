@@ -266,6 +266,7 @@ export default {
   'mv.noDatabases': '连接失败或列库失败：没有取到任何数据库',
   'mv.itemsUnit': '{n} 条',
   'mv.refreshFailed': '刷新失败：{detail}',
+  'mv.refreshListInvalid': '清单返回格式异常',
   'mv.aiOpened': '已打开 AI 助手，可直接提问分析',
   'mv.aiOpenedFor': '已打开 AI 助手，可直接提问分析：{table}',
   'mv.searchInTree': '请在左侧对象树搜索：{keyword}',
